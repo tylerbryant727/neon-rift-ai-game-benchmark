@@ -3,6 +3,8 @@ extends RefCounted
 var phase := 0.0
 var motion := "idle"
 var speed := 0.0
+var displayed: Dictionary = {}
+const BLEND_RATE := 18.0
 func update(dt: float, state: String, horizontal_speed: float) -> void:
 	motion = state
 	speed = absf(horizontal_speed)
@@ -10,7 +12,23 @@ func update(dt: float, state: String, horizontal_speed: float) -> void:
 		phase = fposmod(phase + speed * dt / 36.0 * TAU, TAU)
 	else:
 		phase = 0.0
+	var target := target_joints()
+	if displayed.is_empty():
+		displayed = target
+	else:
+		var weight := 1.0 - exp(-BLEND_RATE * maxf(dt, 0.0))
+		for key in target:
+			var old: Vector2 = displayed[key]
+			var next: Vector2 = target[key]
+			displayed[key] = old.lerp(next, weight)
 func joints() -> Dictionary:
+	return displayed.duplicate() if not displayed.is_empty() else target_joints()
+func reset() -> void:
+	phase = 0.0
+	motion = "idle"
+	speed = 0.0
+	displayed = target_joints()
+func target_joints() -> Dictionary:
 	var stride := sin(phase) * minf(speed / 230.0, 1.0) if motion == "run" else 0.0
 	var hip := Vector2(0, -17)
 	var shoulder := Vector2(0, -30)

@@ -17,6 +17,8 @@ var velocity: Vector2:
 	set(value): motor.velocity = value
 const Pose = preload("res://character_pose.gd")
 var pose: Pose = Pose.new()
+const Facility = preload("res://facility_visual.gd")
+var facility: Facility = Facility.new()
 var hazard_lock := false
 var touch := {}
 var spikes := Rect2(420, 408, 100, 22)
@@ -36,6 +38,7 @@ func _physics_process(dt: float) -> void:
 			progression = Progression.new()
 			rules = Rules.new()
 			motor.reset(progression.spawn())
+			pose.reset()
 			enemy_x = 790.0
 			enemy_contact = false
 			attack_edge = false
@@ -78,15 +81,13 @@ func _physics_process(dt: float) -> void:
 		progression.visit(player.x)
 	if rules.health <= 0:
 		motor.reset(progression.spawn())
+		pose.reset()
 		rules = Rules.new()
 		hazard_lock = false
 		enemy_contact = false
 	queue_redraw()
 func _draw() -> void:
-	draw_rect(Rect2(0,0,960,540), Color("10182c"))
-	for i in range(0,960,80):
-		draw_line(Vector2(i,0),Vector2(i,440),Color("23334e"))
-	draw_rect(Rect2(0,430,960,110),Color("263b54"))
+	facility.paint(self)
 	for i in range(5):
 		var x := 420.0 + i * 20.0
 		draw_colored_polygon(PackedVector2Array([Vector2(x,430),Vector2(x+10,408),Vector2(x+20,430)]),Color("ff5874"))
