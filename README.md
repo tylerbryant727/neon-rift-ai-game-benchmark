@@ -1,18 +1,16 @@
 # Neon Rift / GameAgent Bench
+Independent AI-assisted game engineering portfolio. Not affiliated with an Upwork client or commercial game studio.
 
-Independent AI-assisted game engineering portfolio, early prototype. Not affiliated with an Upwork client or a commercial game studio.
+## Current milestone
+P0 technical prototype: automated baseline passed (Godot 4.4.1, 16 assertions, import and headless launch). [CI evidence](https://github.com/tylerbryant727/neon-rift-ai-game-benchmark/actions/runs/52316757434). Manual gameplay and platform QA remain pending. Windows and Web playtest packaging is configured; see Actions for actual build status.
 
-## Quick start
-Install Godot 4.x, import `game/project.godot`, and press F5. Arrow keys move/jump, Shift dashes. On-screen touch buttons are provided. The prototype uses procedural shapes; no external assets.
+## Playtest
+Install Godot 4.4.1, import game/project.godot and press F5. Arrow keys move/jump; Shift dashes. Prototype uses primitive graphics intentionally. See [playtest instructions](docs/PLAYTEST.md).
+Run tests: python evaluation/run.py --godot godot --report results/p0.json.
 
-Run rules tests: `python evaluation/run.py --godot godot` (use the path to your Godot executable if necessary).
-
-## Status
-Source implementation only: Godot runtime, Android export, mobile usability and actual gameplay have not been verified. No agent evaluation results are claimed. The test runner executes one rules suite; isolated agent workspaces, scoring, reference patches and full game integration tests are future work.
+## Standards
+[Engineering standards](docs/standards/INDEX.md) | [Agent instructions](AGENTS.md) | [Verification status](docs/P0_VERIFICATION.md)
 
 ## Roadmap
-1. Verify game and tests on Godot; fix defects.
-2. Add enemy AI, checkpoints, animation, audio and focused level design.
-3. Test Android and Windows exports on real hardware.
-4. Build isolated benchmark baselines and held-out tests; compare agents under identical budgets.
-5. Publish reproducible results and gameplay evidence.
+P0: manual playtest and fixes. P1: complete playable vertical slice. P2: approved character art, animations, environment and audio. P3: real-device Windows and Android testing. P4: isolated benchmark tasks and reproducible agent evaluations. P5: portfolio release.
+No commercial studio experience or agent evaluation results are claimed.
