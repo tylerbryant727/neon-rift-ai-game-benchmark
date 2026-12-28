@@ -1,0 +1,4 @@
+# P1 batch 02 — movement foundation
+Prior commit 674aced365bda87544bdb50213b91cf07818dbd1 passed 24 assertions (run 52318222557). Windows package artifact 18058788002 was generated; actual device launch unverified. Web export still fails with generic configuration error; no confirmed root cause.
+This batch extracts movement into a typed motor, adds bounded acceleration/deceleration, authoritative idle/run/rise/fall/land/dash states, reset logic and touch restart. Nine motor assertions added; prior suites retained. Tunings are provisional pixel units, not calibrated human biomechanics. Motion state is a future animation input; no anatomical character or animation is claimed. The platform still uses simplified collision geometry. New CI pending.
+Review criteria: keyboard/touch responsiveness, movement-state continuity, no repeated held jump, dash direction, restart and respawn. Manual QA remains outstanding.

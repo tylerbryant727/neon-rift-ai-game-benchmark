@@ -7,11 +7,14 @@ var attack_edge := false
 var enemy_x := 790.0
 var enemy_direction := -1.0
 var enemy_contact := false
-var player := Vector2(80, 410)
-var velocity := Vector2.ZERO
-var facing := 1.0
-var dash_edge := false
-var jump_edge := false
+const Motor = preload("res://player_motor.gd")
+var motor: Motor = Motor.new()
+var player: Vector2:
+	get: return motor.position
+	set(value): motor.position = value
+var velocity: Vector2:
+	get: return motor.velocity
+	set(value): motor.velocity = value
 var hazard_lock := false
 var touch := {}
 var spikes := Rect2(420, 408, 100, 22)
@@ -27,13 +30,16 @@ func _physics_process(dt: float) -> void:
 	rules.tick(dt)
 	progression.tick(dt)
 	if progression.completed:
-		if Input.is_physical_key_pressed(KEY_R):
+		if Input.is_physical_key_pressed(KEY_R) or not touch.is_empty():
 			progression = Progression.new()
 			rules = Rules.new()
-			player = progression.spawn()
-			velocity = Vector2.ZERO
+			motor.reset(progression.spawn())
 			enemy_x = 790.0
 			enemy_contact = false
+			attack_edge = false
+			hazard_lock = false
+			enemy_direction = -1.0
+			touch.clear()
 		queue_redraw()
 		return
 	var axis := Input.get_axis("ui_left", "ui_right")
@@ -47,18 +53,7 @@ func _physics_process(dt: float) -> void:
 			elif p.x > 840: dash = true
 			elif p.x > 720: jump = true
 			elif p.x > 600: attack = true
-	if axis != 0.0 and rules.dash_remaining <= 0.0: facing = signf(axis)
-	if dash and not dash_edge: rules.dash()
-	dash_edge = dash
-	if jump and not jump_edge and player.y >= 410: velocity.y = -480.0
-	jump_edge = jump
-	velocity.y += 1150.0 * dt
-	velocity.x = facing * 620.0 if rules.dash_remaining > 0.0 else axis * 230.0
-	player += velocity * dt
-	player.x = clampf(player.x, 16, 944)
-	if player.y >= 410:
-		player.y = 410
-		velocity.y = 0
+	motor.step(dt, axis, jump, dash, rules)
 	var hit := Rect2(player - Vector2(12, 20), Vector2(24, 40)).intersects(spikes)
 	if hit and not hazard_lock: hazard_lock = rules.damage()
 	if not hit: hazard_lock = false
@@ -79,8 +74,7 @@ func _physics_process(dt: float) -> void:
 	if rules.health > 0:
 		progression.visit(player.x)
 	if rules.health <= 0:
-		player = progression.spawn()
-		velocity = Vector2.ZERO
+		motor.reset(progression.spawn())
 		rules = Rules.new()
 		hazard_lock = false
 		enemy_contact = false
@@ -99,9 +93,10 @@ func _draw() -> void:
 		draw_rect(Rect2(enemy_x - 15, 390, 30, 40), Color("e07a5f"))
 	draw_rect(Rect2(920, 340, 24, 90), Color("52ffae") if progression.enemy_health == 0 else Color("733b53"), false, 3)
 	var font := ThemeDB.fallback_font
+	draw_string(font, Vector2(24, 88), "Motion: " + motor.state, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("98c7dd"))
 	draw_string(font, Vector2(24, 63), "Reach checkpoint, defeat drone (X), then exit. Enemy HP: %d" % progression.enemy_health, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
 	if progression.completed:
-		draw_string(font, Vector2(295, 250), "SECTOR COMPLETE - R to restart", HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color.WHITE)
+		draw_string(font, Vector2(295, 250), "SECTOR COMPLETE - R / tap to restart", HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color.WHITE)
 	draw_string(font,Vector2(24,34),"NEON RIFT  |  HP: %d  |  DASH: %.2f" % [rules.health,rules.cooldown],HORIZONTAL_ALIGNMENT_LEFT,-1,22,Color.WHITE)
 	for item in [[20,"LEFT"],[120,"RIGHT"],[610,"ATTACK"],[730,"JUMP"],[850,"DASH"]]:
 		draw_rect(Rect2(item[0],465,90,55),Color("344c68"))
