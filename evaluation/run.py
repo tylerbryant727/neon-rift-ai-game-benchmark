@@ -12,6 +12,7 @@ SUITES = [
     ('pose', 'res://tests/test_pose.gd', 'POSE_SUITE_COMPLETE'),
     ('transitions', 'res://tests/test_motion_transitions.gd', 'TRANSITIONS_SUITE_COMPLETE'),
     ('limbs', 'res://tests/test_limbs.gd', 'LIMBS_SUITE_COMPLETE'),
+    ('platforms', 'res://tests/test_platforms.gd', 'PLATFORMS_SUITE_COMPLETE'),
 ]
 
 def execute(command, marker=None):

@@ -1,0 +1,4 @@
+# P1 batch 06 — interactive service platforms
+Prior commit 97faafbccd100692016e135a5fc4166f0d2e97a2 passed all 52 assertions in run 52320751633; Windows artifact 18060312287 exported. Browser export remains unresolved. Manual QA outstanding.
+Added shared one-way platform geometry, swept vertical crossing checks, overlap-dependent support, elevated jump and walk-off gravity. Platform rendering uses the same rectangles as simulation. Seven additional assertions cover crossing, support and movement. Existing suites retained.
+Design decision: service platforms at x270–378 and x540–640 are deliberately one-way gameplay abstractions; they are not solid industrial objects. Horizontal wall/ceiling collision, moving surfaces, foot locking, production assets and realistic physics remain pending. No new runtime pass claimed until CI completes.

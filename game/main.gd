@@ -89,6 +89,7 @@ func _physics_process(dt: float) -> void:
 	queue_redraw()
 func _draw() -> void:
 	facility.paint(self)
+	motor.geometry.paint(self)
 	for i in range(5):
 		var x := 420.0 + i * 20.0
 		draw_colored_polygon(PackedVector2Array([Vector2(x,430),Vector2(x+10,408),Vector2(x+20,430)]),Color("ff5874"))
