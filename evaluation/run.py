@@ -4,20 +4,42 @@ import subprocess
 import time
 from pathlib import Path
 
+SUITES = [
+    ('rules', 'res://tests/test_rules.gd', 'RULES_SUITE_COMPLETE'),
+    ('scene', 'res://tests/test_scene.gd', 'SCENE_SUITE_COMPLETE'),
+]
+
+def execute(command, marker=None):
+    start = time.monotonic()
+    try:
+        result = subprocess.run(command, capture_output=True, text=True, timeout=120)
+        output = result.stdout + '\n' + result.stderr
+        errors = ('SCRIPT ERROR', 'Parse Error', 'ERROR:', 'FAIL:')
+        passed = result.returncode == 0 and (marker is None or marker in result.stdout) and not any(e in output for e in errors)
+        return dict(status='passed' if passed else 'failed', returncode=result.returncode, seconds=round(time.monotonic()-start, 3), stdout=result.stdout, stderr=result.stderr)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return dict(status='not_verified', error=str(exc))
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--godot', default='godot')
+    parser.add_argument('--report', type=Path)
     args = parser.parse_args()
     game = Path(__file__).resolve().parents[1] / 'game'
-    start = time.monotonic()
-    try:
-        result = subprocess.run([args.godot, '--headless', '--path', str(game), '--script', 'res://tests/test_rules.gd'], capture_output=True, text=True, timeout=120)
-        verified = result.returncode == 0 and 'RULES_SUITE_COMPLETE' in result.stdout and 'FAIL:' not in result.stderr and 'SCRIPT ERROR' not in result.stderr
-        report = dict(exit_code=0 if verified else 1, seconds=round(time.monotonic()-start,3), stdout=result.stdout, stderr=result.stderr, status='passed' if verified else 'failed')
-    except (OSError, subprocess.TimeoutExpired) as exc:
-        report = dict(exit_code=2, error=str(exc), status='not_verified')
-    print(json.dumps(report, indent=2))
-    return report['exit_code']
+    base = [args.godot, '--headless', '--path', str(game)]
+    checks = {'import': execute(base + ['--editor', '--import'])}
+    for name, script, marker in SUITES:
+        checks[name] = execute(base + ['--script', script], marker)
+    checks['launch'] = execute(base + ['--quit-after', '120'])
+    statuses = [c['status'] for c in checks.values()]
+    status = 'failed' if 'failed' in statuses else 'not_verified' if 'not_verified' in statuses else 'passed'
+    report = dict(status=status, checks=checks)
+    payload = json.dumps(report, indent=2)
+    if args.report:
+        args.report.parent.mkdir(parents=True, exist_ok=True)
+        args.report.write_text(payload + '\n', encoding='utf-8')
+    print(payload)
+    return {'passed': 0, 'failed': 1, 'not_verified': 2}[status]
 
 if __name__ == '__main__':
     raise SystemExit(main())
