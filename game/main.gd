@@ -15,6 +15,7 @@ var player: Vector2:
 var velocity: Vector2:
 	get: return motor.velocity
 	set(value): motor.velocity = value
+const LimbSolver = preload("res://limb_solver.gd")
 const Pose = preload("res://character_pose.gd")
 var pose: Pose = Pose.new()
 const Facility = preload("res://facility_visual.gd")
@@ -107,7 +108,7 @@ func _draw() -> void:
 		draw_string(font,Vector2(item[0]+10,498),item[1],HORIZONTAL_ALIGNMENT_LEFT,-1,18,Color.WHITE)
 
 func _draw_character() -> void:
-	var points: Dictionary = pose.joints()
+	var points: Dictionary = LimbSolver.constrain(pose.joints())
 	var origin := player + Vector2(0, 20)
 	var side: float = motor.facing
 	var tint := Color("fbbf24") if rules.dash_remaining > 0 else Color("38d9ff")
