@@ -1,8 +1,8 @@
 extends Node2D
 const Rules = preload("res://rules.gd")
-var rules = Rules.new()
+var rules: GameRules = Rules.new()
 const Progression = preload("res://progression.gd")
-var progression = Progression.new()
+var progression: Progression = Progression.new()
 var attack_edge := false
 var enemy_x := 790.0
 var enemy_direction := -1.0
@@ -71,7 +71,7 @@ func _physics_process(dt: float) -> void:
 	if attack and not attack_edge:
 		progression.attack(Vector2(player.x, player.y).distance_to(Vector2(enemy_x, 410)))
 	attack_edge = attack
-	var contact := progression.enemy_health > 0 and absf(player.x - enemy_x) < 25.0 and absf(player.y - 410.0) < 32.0
+	var contact: bool = progression.enemy_health > 0 and absf(player.x - enemy_x) < 25.0 and absf(player.y - 410.0) < 32.0
 	if contact and not enemy_contact:
 		enemy_contact = rules.damage()
 	if not contact:
