@@ -1,7 +1,5 @@
-# Neon Rift P0 manual playtest
-This is an early technical prototype with primitive shapes, not approved art or animation. The objective is to verify the control and collision foundation.
-Windows: extract the artifact, open NeonRift.exe on a compatible Windows PC. Unsigned development build; do not disable security controls to run it.
-Web: extract all files into one folder, run python -m http.server 8000 from that folder and open http://localhost:8000 in a browser. Do not open the HTML directly from disk. This is not a hosted public demo.
-Controls: left/right arrows move, up arrow jumps, Shift dashes. On-screen touch controls are intended for touch devices but have not been physically tested.
-Review: launch, move both ways, jump and land, cross spikes normally and while dashing, verify cooldown, die and respawn. Record control latency, collision discrepancies, layout, device, OS, screen size, video and any errors. Stop and report if the build cannot launch.
-Current limitations: no complete level, enemy combat, human character art, final animation, audio, Android package, or validated benchmark tasks. Successful export is not evidence of real-device playability.
+# Playtest — P1 early gameplay candidate
+Primitive graphics only; no approved character assets or animation yet. Windows: extract artifact, open NeonRift.exe. Unsigned development build; do not bypass security controls. Web: extract and serve locally with python -m http.server 8000; open localhost:8000. No public hosting configured.
+Controls: arrows move/jump, Shift dash, X attack, R restart after completion. Touch attack button added; touch restart not yet implemented.
+Goal: cross spikes, activate checkpoint, defeat the patrol drone with two in-range attacks separated by cooldown, reach the exit. Death returns to checkpoint if activated. Test collision, dash, attack range, enemy contact, checkpoint and completion.
+Record device, OS, actual gameplay video and defects. No manual playtest or realistic animation claim.

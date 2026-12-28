@@ -1,0 +1,4 @@
+# P1 batch 01 — early gameplay candidate
+Previous P0 automated verification passed (16 assertions). Manual gate remains outstanding; this candidate is explicitly provisional and does not certify P0 or P1 complete. User authorized parallel development in batches.
+Added progression state module, checkpoint, respawn, patrol/pursuit drone, contact damage, cooldown-limited attack, exit objective and keyboard restart. Added eight rules assertions; existing tests retained. Primitive placeholders retained for engineering only. Actual animation, collision geometry, combat polish, touch restart and device playability remain pending.
+Previous package run 52317067044 failed on Web configuration; Windows export step ran but artifacts were not uploaded. Split jobs so one failure cannot block the other. Explicit mobile compatibility renderer is a candidate fix, not confirmed root cause. New CI results pending.
