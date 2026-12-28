@@ -15,6 +15,8 @@ var player: Vector2:
 var velocity: Vector2:
 	get: return motor.velocity
 	set(value): motor.velocity = value
+const Pose = preload("res://character_pose.gd")
+var pose: Pose = Pose.new()
 var hazard_lock := false
 var touch := {}
 var spikes := Rect2(420, 408, 100, 22)
@@ -54,6 +56,7 @@ func _physics_process(dt: float) -> void:
 			elif p.x > 720: jump = true
 			elif p.x > 600: attack = true
 	motor.step(dt, axis, jump, dash, rules)
+	pose.update(dt, motor.state, motor.velocity.x)
 	var hit := Rect2(player - Vector2(12, 20), Vector2(24, 40)).intersects(spikes)
 	if hit and not hazard_lock: hazard_lock = rules.damage()
 	if not hit: hazard_lock = false
@@ -87,7 +90,7 @@ func _draw() -> void:
 	for i in range(5):
 		var x := 420.0 + i * 20.0
 		draw_colored_polygon(PackedVector2Array([Vector2(x,430),Vector2(x+10,408),Vector2(x+20,430)]),Color("ff5874"))
-	draw_rect(Rect2(player-Vector2(12,20),Vector2(24,40)),Color("fbbf24") if rules.dash_remaining > 0 else Color("38d9ff"))
+	_draw_character()
 	draw_rect(Rect2(673, 365, 14, 65), Color("52ffae") if progression.checkpoint_active else Color("66758b"))
 	if progression.enemy_health > 0:
 		draw_rect(Rect2(enemy_x - 15, 390, 30, 40), Color("e07a5f"))
@@ -101,3 +104,17 @@ func _draw() -> void:
 	for item in [[20,"LEFT"],[120,"RIGHT"],[610,"ATTACK"],[730,"JUMP"],[850,"DASH"]]:
 		draw_rect(Rect2(item[0],465,90,55),Color("344c68"))
 		draw_string(font,Vector2(item[0]+10,498),item[1],HORIZONTAL_ALIGNMENT_LEFT,-1,18,Color.WHITE)
+
+func _draw_character() -> void:
+	var points: Dictionary = pose.joints()
+	var origin := player + Vector2(0, 20)
+	var side: float = motor.facing
+	var tint := Color("fbbf24") if rules.dash_remaining > 0 else Color("38d9ff")
+	var links := [["hip","knee_l"],["knee_l","foot_l"],["hip","knee_r"],["knee_r","foot_r"],["hip","shoulder"],["shoulder","elbow_l"],["elbow_l","hand_l"],["shoulder","elbow_r"],["elbow_r","hand_r"]]
+	for link in links:
+		var a: Vector2 = points[link[0]]
+		var b: Vector2 = points[link[1]]
+		draw_line(origin + Vector2(a.x * side, a.y), origin + Vector2(b.x * side, b.y), Color("243d53"), 5.0, true)
+		draw_line(origin + Vector2(a.x * side, a.y), origin + Vector2(b.x * side, b.y), tint, 2.5, true)
+	var head: Vector2 = points["head"]
+	draw_circle(origin + Vector2(head.x * side, head.y), 4.0, tint)
