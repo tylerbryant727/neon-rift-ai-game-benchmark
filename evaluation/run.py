@@ -18,6 +18,7 @@ SUITES = [
     ('player_combat', 'res://tests/test_player_combat.gd', 'PLAYER_COMBAT_SUITE_COMPLETE'),
     ('combat_presentation', 'res://tests/test_combat_presentation.gd', 'COMBAT_PRESENTATION_SUITE_COMPLETE'),
     ('audio', 'res://tests/test_audio.gd', 'AUDIO_SUITE_COMPLETE'),
+    ('character_art', 'res://tests/test_character_art.gd', 'CHARACTER_ART_SUITE_COMPLETE'),
 ]
 
 def execute(command, marker=None):
