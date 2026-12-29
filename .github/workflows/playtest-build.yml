@@ -45,9 +45,33 @@ jobs:
             "$engine" --headless --verbose --path game --export-release "Web" "$PWD/dist/web/index.html"
             test -s dist/web/index.html
             test -s dist/web/index.wasm
+            test -s dist/web/index.js
+            test -s dist/web/index.pck
           fi
           cp docs/PLAYTEST.md "dist/$PLATFORM/PLAYTEST.md"
           (cd "dist/$PLATFORM" && find . -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt)
+      - name: Verify browser startup
+        if: matrix.platform == 'web'
+        run: |
+          set -euo pipefail
+          mkdir -p results/browser
+          npm install --prefix "$RUNNER_TEMP/neon-rift-browser" --no-save playwright@1.51.1
+          "$RUNNER_TEMP/neon-rift-browser/node_modules/.bin/playwright" install --with-deps chromium
+          python3 -m http.server 8000 --bind 127.0.0.1 --directory "$PWD/dist/web" > results/browser/server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do
+            curl -fsS http://127.0.0.1:8000/index.html >/dev/null && break
+            sleep 1
+          done
+          NODE_PATH="$RUNNER_TEMP/neon-rift-browser/node_modules" node evaluation/browser_smoke.cjs "$PWD/results/browser" 2>&1 | tee results/browser/smoke.log
+          grep -q BROWSER_STARTUP_COMPLETE results/browser/smoke.log
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.platform == 'web'
+        with:
+          name: browser-startup-evidence
+          path: results/browser/
+          if-no-files-found: warn
       - uses: actions/upload-artifact@v4
         with:
           name: neon-rift-playtest-${{ matrix.platform }}
