@@ -1,7 +1,7 @@
 # Playtest — P1 early gameplay candidate
 Provisional vector characters, procedural facility and synthesized SFX; not approved production art or recorded audio.
 Windows: extract the latest successful artifact, open NeonRift.exe. Unsigned development build; do not bypass security controls. No real-device QA yet.
-Web: export packaging is currently blocked; when a successful package is available, extract and serve locally with python -m http.server 8000, then open localhost:8000. No public hosting configured.
+Web: [download the verified startup package](https://github.com/tylerbryant727/neon-rift-ai-game-benchmark/actions/runs/52601779633/artifacts/18178227790), extract all files together, open a terminal in the extracted directory and run python -m http.server 8000 --bind 127.0.0.1, then open http://localhost:8000/index.html. Chromium startup and basic movement were verified automatically; human browser playthrough and mobile testing remain pending. No public hosting configured.
 
 ## Controls
 - Arrows: movement and jump. Shift: dash. X: attack.
