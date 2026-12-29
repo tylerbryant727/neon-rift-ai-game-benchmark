@@ -18,6 +18,10 @@ var velocity: Vector2:
 	set(value): motor.velocity = value
 const LimbSolver = preload("res://limb_solver.gd")
 const CombatPose = preload("res://combat_pose.gd")
+const AudioEvents = preload("res://audio_events.gd")
+const SoundBank = preload("res://sound_bank.gd")
+var audio_events: AudioEvents = AudioEvents.new()
+var sound_bank: SoundBank = SoundBank.new()
 const Feedback = preload("res://combat_feedback.gd")
 var feedback: Feedback = Feedback.new()
 const Pose = preload("res://character_pose.gd")
@@ -27,6 +31,8 @@ var facility: Facility = Facility.new()
 var hazard_lock := false
 var touch := {}
 var spikes := Rect2(420, 408, 100, 22)
+func _ready() -> void:
+	sound_bank.setup(self)
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		if event.pressed:
@@ -50,6 +56,7 @@ func _physics_process(dt: float) -> void:
 			attack_edge = false
 			combat.reset()
 			feedback.reset()
+			audio_events.reset()
 			hazard_lock = false
 			touch.clear()
 		queue_redraw()
@@ -65,7 +72,12 @@ func _physics_process(dt: float) -> void:
 			elif p.x > 840: dash = true
 			elif p.x > 720: jump = true
 			elif p.x > 600: attack = true
+	var previous_state := motor.state
+	var checkpoint_before := progression.checkpoint_active
 	motor.step(dt, axis, jump, dash, rules)
+	var surface := "floor" if motor.position.y >= 410.0 else "platform"
+	for cue in audio_events.motion(dt, previous_state, motor.state, motor.velocity.x, motor.geometry.supported(player), surface):
+		sound_bank.play(cue)
 	pose.update(dt, motor.state, motor.velocity.x)
 	var hit := Rect2(player - Vector2(12, 20), Vector2(24, 40)).intersects(spikes)
 	if hit and not hazard_lock:
@@ -73,20 +85,31 @@ func _physics_process(dt: float) -> void:
 		if hazard_lock:
 			combat.reset()
 			feedback.emit_hit(player, false)
+			sound_bank.play("hurt")
 	if not hit: hazard_lock = false
 	if attack and not attack_edge and rules.health > 0:
-		combat.begin(motor.facing)
+		if combat.begin(motor.facing):
+			sound_bank.play("windup")
 	attack_edge = attack
-	if combat.step(dt, player, enemy.position) and rules.health > 0:
+	var attack_before := combat.state
+	var strike_hit := combat.step(dt, player, enemy.position)
+	if attack_before != "active" and combat.state == "active":
+		sound_bank.play("swing")
+	if strike_hit and rules.health > 0:
 		if progression.attack(player.distance_to(enemy.position)):
 			enemy.react_to_hit(progression.enemy_health)
 			feedback.emit_hit(enemy.position, true)
+			sound_bank.play("impact")
 	if rules.health > 0 and enemy.step(dt, player, progression.enemy_health > 0):
 		if rules.damage():
 			combat.reset()
 			feedback.emit_hit(player, false)
 	if rules.health > 0:
 		progression.visit(player.x)
+		if not checkpoint_before and progression.checkpoint_active:
+			sound_bank.play("checkpoint")
+		if progression.completed:
+			sound_bank.play("complete")
 	if rules.health <= 0:
 		motor.reset(progression.spawn())
 		pose.reset()
@@ -95,7 +118,8 @@ func _physics_process(dt: float) -> void:
 		enemy.reset_attack()
 		combat.reset()
 		feedback.reset()
-	queue_redraw()
+		audio_events.reset()
+		sound_bank.play("respawn")
 func _draw() -> void:
 	facility.paint(self)
 	motor.geometry.paint(self)
