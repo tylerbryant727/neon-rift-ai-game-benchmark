@@ -31,48 +31,95 @@ const Facility = preload("res://facility_visual.gd")
 var facility: Facility = Facility.new()
 var hazard_lock := false
 var touch := {}
+var paused := false
+const PAUSE_BUTTON := Rect2(830, 14, 110, 38)
+const RESUME_BUTTON := Rect2(350, 265, 260, 46)
+const RESTART_BUTTON := Rect2(350, 320, 260, 46)
+const CONTROL_BOXES := {
+	"left": Rect2(20,465,90,55),
+	"right": Rect2(120,465,90,55),
+	"attack": Rect2(610,465,90,55),
+	"jump": Rect2(730,465,90,55),
+	"dash": Rect2(850,465,90,55)
+}
+func set_paused(value: bool) -> void:
+	if progression.completed:
+		return
+	paused = value
+	touch.clear()
+	for voice in sound_bank.players:
+		voice.stream_paused = value
+	queue_redraw()
+func restart_run() -> void:
+	progression = Progression.new()
+	motor.geometry.reset_lift()
+	rules = Rules.new()
+	motor.reset(progression.spawn())
+	pose.reset()
+	enemy.reset()
+	attack_edge = false
+	combat.reset()
+	feedback.reset()
+	audio_events.reset()
+	hazard_lock = false
+	touch.clear()
+	paused = false
+	for voice in sound_bank.players:
+		voice.stop()
+		voice.stream_paused = false
+	queue_redraw()
+func touch_action(at: Vector2) -> String:
+	for action in CONTROL_BOXES:
+		if CONTROL_BOXES[action].has_point(at):
+			return action
+	return ""
 var spikes := Rect2(420, 408, 100, 22)
 func _ready() -> void:
 	sound_bank.setup(self)
 func _input(event: InputEvent) -> void:
-	if event is InputEventScreenTouch:
-		if event.pressed:
-			touch[event.index] = event.position
-		else:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.physical_keycode == KEY_ESCAPE or event.keycode == KEY_ESCAPE:
+			set_paused(not paused)
+		elif (event.physical_keycode == KEY_R or event.keycode == KEY_R) and (paused or progression.completed):
+			restart_run()
+	elif event is InputEventScreenTouch:
+		if not event.pressed:
 			touch.erase(event.index)
-	elif event is InputEventScreenDrag:
+		elif progression.completed:
+			if RESTART_BUTTON.has_point(event.position):
+				restart_run()
+		elif paused:
+			if RESUME_BUTTON.has_point(event.position):
+				set_paused(false)
+			elif RESTART_BUTTON.has_point(event.position):
+				restart_run()
+		elif PAUSE_BUTTON.has_point(event.position):
+			set_paused(true)
+		elif touch_action(event.position) != "":
+			touch[event.index] = event.position
+	elif event is InputEventScreenDrag and touch.has(event.index):
 		touch[event.index] = event.position
 func _physics_process(dt: float) -> void:
+	if paused or progression.completed:
+		return
 	feedback.tick(dt)
 	rules.tick(dt)
 	progression.tick(dt)
-	if progression.completed:
-		if Input.is_physical_key_pressed(KEY_R) or not touch.is_empty():
-			progression = Progression.new()
-			motor.geometry.reset_lift()
-			rules = Rules.new()
-			motor.reset(progression.spawn())
-			pose.reset()
-			enemy.reset()
-			attack_edge = false
-			combat.reset()
-			feedback.reset()
-			audio_events.reset()
-			hazard_lock = false
-			touch.clear()
-		queue_redraw()
-		return
 	var axis := Input.get_axis("ui_left", "ui_right")
 	var jump := Input.is_action_pressed("ui_up")
 	var dash := Input.is_physical_key_pressed(KEY_SHIFT)
 	var attack := Input.is_physical_key_pressed(KEY_X)
+	var left_pressed := false
+	var right_pressed := false
 	for p in touch.values():
-		if p.y > 460:
-			if p.x < 110: axis = -1.0
-			elif p.x < 220: axis = 1.0
-			elif p.x > 840: dash = true
-			elif p.x > 720: jump = true
-			elif p.x > 600: attack = true
+		match touch_action(p):
+			"left": left_pressed = true
+			"right": right_pressed = true
+			"dash": dash = true
+			"jump": jump = true
+			"attack": attack = true
+	if left_pressed or right_pressed:
+		axis = float(int(right_pressed) - int(left_pressed))
 	var previous_state := motor.state
 	var checkpoint_before := progression.checkpoint_active
 	motor.step(dt, axis, jump, dash, rules)
@@ -141,15 +188,42 @@ func _draw() -> void:
 			draw_arc(enemy.position, 42.0, 0.0, TAU, 32, Color("fbbf24"), 2.0)
 	draw_rect(Rect2(920, 340, 24, 90), Color("52ffae") if progression.enemy_health == 0 else Color("733b53"), false, 3)
 	feedback.paint(self)
+	_draw_hud()
+
+func _draw_hud() -> void:
 	var font := ThemeDB.fallback_font
-	draw_string(font, Vector2(24, 88), "Motion: " + motor.state + " | Attack: " + combat.state + " | Enemy: " + enemy.state, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("98c7dd"))
-	draw_string(font, Vector2(24, 63), "Reach checkpoint, defeat drone (X), then exit. Enemy HP: %d" % progression.enemy_health, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
-	if progression.completed:
-		draw_string(font, Vector2(295, 250), "SECTOR COMPLETE - R / tap to restart", HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color.WHITE)
-	draw_string(font,Vector2(24,34),"NEON RIFT  |  HP: %d  |  DASH: %.2f" % [rules.health,rules.cooldown],HORIZONTAL_ALIGNMENT_LEFT,-1,22,Color.WHITE)
-	for item in [[20,"LEFT"],[120,"RIGHT"],[610,"ATTACK"],[730,"JUMP"],[850,"DASH"]]:
-		draw_rect(Rect2(item[0],465,90,55),Color("344c68"))
-		draw_string(font,Vector2(item[0]+10,498),item[1],HORIZONTAL_ALIGNMENT_LEFT,-1,18,Color.WHITE)
+	draw_rect(Rect2(0,0,960,94),Color("101c2b"))
+	draw_string(font,Vector2(24,30),"NEON RIFT",HORIZONTAL_ALIGNMENT_LEFT,-1,22,Color("e7f7ff"))
+	draw_string(font,Vector2(24,54),"VITALS",HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("98c7dd"))
+	for i in range(3):
+		draw_rect(Rect2(24+i*31,64,26,10),Color("52ffae") if i<rules.health else Color("354650"))
+	draw_string(font,Vector2(144,54),"DASH",HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("98c7dd"))
+	draw_rect(Rect2(144,64,95,10),Color("354650"))
+	draw_rect(Rect2(144,64,95*(1.0-clampf(rules.cooldown,0.0,1.0)),10),Color("38d9ff"))
+	var objective := "Reach checkpoint"
+	if progression.checkpoint_active:
+		objective = "Neutralize drone" if progression.enemy_health > 0 else "Proceed to exit"
+	draw_string(font,Vector2(275,34),objective,HORIZONTAL_ALIGNMENT_LEFT,-1,20,Color.WHITE)
+	draw_string(font,Vector2(275,64),"CHECKPOINT: "+("LINKED" if progression.checkpoint_active else "OFFLINE")+"   |   DRONE: %d/2" % progression.enemy_health,HORIZONTAL_ALIGNMENT_LEFT,-1,14,Color("98c7dd"))
+	_draw_button(PAUSE_BUTTON,"PAUSE / ESC",false)
+	for action in CONTROL_BOXES:
+		var active := false
+		for p in touch.values():
+			if touch_action(p) == action:
+				active = true
+		_draw_button(CONTROL_BOXES[action],action.to_upper(),active)
+	if paused or progression.completed:
+		draw_rect(Rect2(0,0,960,540),Color(0.03,0.06,0.10,0.85))
+		draw_rect(Rect2(310,165,340,225),Color("172b3c"))
+		draw_rect(Rect2(310,165,340,225),Color("527c92"),false,2)
+		draw_string(font,Vector2(330,214),"SECTOR COMPLETE" if progression.completed else "GAME PAUSED",HORIZONTAL_ALIGNMENT_CENTER,300,26,Color.WHITE)
+		if paused:
+			_draw_button(RESUME_BUTTON,"RESUME / ESC",false)
+		_draw_button(RESTART_BUTTON,"RESTART / R",false)
+func _draw_button(rect: Rect2, label: String, active: bool) -> void:
+	draw_rect(rect,Color("31566c") if active else Color("20394c"))
+	draw_rect(rect,Color("38d9ff") if active else Color("527c92"),false,1)
+	draw_string(ThemeDB.fallback_font,rect.position+Vector2(0,rect.size.y*0.5+5),label,HORIZONTAL_ALIGNMENT_CENTER,rect.size.x,15,Color.WHITE)
 
 func _draw_character() -> void:
 	var points: Dictionary = LimbSolver.constrain(CombatPose.apply(pose.joints(), combat.state, combat.remaining))
