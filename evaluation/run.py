@@ -15,6 +15,7 @@ SUITES = [
     ('platforms', 'res://tests/test_platforms.gd', 'PLATFORMS_SUITE_COMPLETE'),
     ('lift', 'res://tests/test_lift.gd', 'LIFT_SUITE_COMPLETE'),
     ('enemy', 'res://tests/test_enemy.gd', 'ENEMY_SUITE_COMPLETE'),
+    ('player_combat', 'res://tests/test_player_combat.gd', 'PLAYER_COMBAT_SUITE_COMPLETE'),
 ]
 
 def execute(command, marker=None):
