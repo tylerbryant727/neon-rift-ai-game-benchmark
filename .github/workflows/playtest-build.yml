@@ -10,7 +10,7 @@ permissions:
   contents: read
 jobs:
   package:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -50,13 +50,19 @@ jobs:
           fi
           cp docs/PLAYTEST.md "dist/$PLATFORM/PLAYTEST.md"
           (cd "dist/$PLATFORM" && find . -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        if: matrix.platform == 'web'
+        with:
+          name: neon-rift-web-export-candidate
+          path: dist/web/
+          if-no-files-found: error
       - name: Verify browser startup
         if: matrix.platform == 'web'
         run: |
           set -euo pipefail
           mkdir -p results/browser
-          npm install --prefix "$RUNNER_TEMP/neon-rift-browser" --no-save playwright@1.51.1
-          "$RUNNER_TEMP/neon-rift-browser/node_modules/.bin/playwright" install --with-deps chromium
+          npm install --prefix "$RUNNER_TEMP/neon-rift-browser" --no-save playwright@1.51.1 2>&1 | tee results/browser/npm-install.log
+          "$RUNNER_TEMP/neon-rift-browser/node_modules/.bin/playwright" install --with-deps chromium 2>&1 | tee results/browser/browser-install.log
           python3 -m http.server 8000 --bind 127.0.0.1 --directory "$PWD/dist/web" > results/browser/server.log 2>&1 &
           server_pid=$!
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT

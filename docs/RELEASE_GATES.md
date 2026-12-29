@@ -9,11 +9,11 @@ Status as of 2026-12-29. This is an independent prototype/portfolio project, not
 | P0 Core baseline | Automated baseline verified | Human gameplay/device review |
 | P1 Functional vertical slice | Early single-sector candidate | Input-driven completion, tuning, failure/restart cases, human playtest |
 | P2 Presentation | Provisional procedural art/audio | Approved art direction, readable scale, larger environment, animations, effects, audio and accessibility |
-| P3 Platforms | Windows export successful, browser export blocked at batch 14 | Actual Windows launch/playtest, successful browser package/startup, phone browsers, Android 15 APK/device QA |
+| P3 Platforms | Windows and Web export successful; browser startup pending | Actual Windows launch/playtest, successful browser package/startup, phone browsers, Android 15 APK/device QA |
 | P4 Agent benchmark | Standards, runner and regression suites | Independent tasks, isolated reference solutions, repeatable scoring, real agent evaluation |
 | P5 Release | Not ready | Sign-off on all required gates, versioned builds, documented distribution and feedback |
 
-Batch 14's pinned verification passed (144 assertions/16 suites, no stderr). Windows artifact 18176768930 produced; rendered evidence artifact 18178601443 contains five actual 960x540 staged frames. Browser export failed with an empty configuration error. Review of the five rendered frames: status HUD, hazard, objective and pause overlays readable; tiny player/drone, broad HUD strips and repetitive facility still resemble a diagnostic arena rather than the intended cinematic experience. No camera, scale or collision changes until a presentation prototype is reviewed. Actual art, animation and audio remain provisional.
+Batch 14's pinned verification passed (144 assertions/16 suites, no stderr). Windows artifact 18176768930 produced; rendered evidence artifact 18178601443 contains five actual 960x540 staged frames. Browser export previously failed with an empty configuration error. Batch 15 corrected the mobile texture-import prerequisite, and the pinned Web export succeeded. Browser test setup failed on the Ubuntu 26.04 runner before launching the game; runner compatibility correction pending. Review of the five rendered frames: status HUD, hazard, objective and pause overlays readable; tiny player/drone, broad HUD strips and repetitive facility still resemble a diagnostic arena rather than the intended cinematic experience. No camera, scale or collision changes until a presentation prototype is reviewed. Actual art, animation and audio remain provisional.
 
 ## Independent release gates
 

@@ -11,3 +11,6 @@ Pinned CI for batch 14 succeeded with 144 assertions/16 suites, Windows package 
 
 ## Local evidence
 Godot 4.8.stable.official.6b1d9928d: `python evaluation/run.py --report /tmp/nr15-full.json` passed 156 assertions/17 suites plus import and launch, empty stderr on all checks. Input-only playthrough completed in 442 fixed steps and restarted; note this demonstrates a short single-sector prototype, not campaign length or human usability. Browser export and smoke pipeline unverified locally (Godot 4.4.1 export templates and graphical/browser environment not installed); await pinned CI.
+
+## Pinned result and corrective follow-up
+Run 52601462806 succeeded (Godot 4.4.1), and rendered evidence run 52601462540 succeeded. Both Windows and Web export steps in run 52601462791 succeeded. The Web test never started a browser: Playwright 1.51.1 installation failed because ubuntu-latest resolved to Ubuntu 26.04, an unsupported OS for that pinned browser tool. Pin packaging to Ubuntu 24.04, preserve install logs, and upload the successful Web export separately with an explicit **candidate** name before startup validation. This is not a published or browser-approved build. Full release artifact remains gated on startup validation.
