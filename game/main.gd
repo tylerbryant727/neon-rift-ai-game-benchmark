@@ -17,6 +17,9 @@ var velocity: Vector2:
 	get: return motor.velocity
 	set(value): motor.velocity = value
 const LimbSolver = preload("res://limb_solver.gd")
+const CombatPose = preload("res://combat_pose.gd")
+const Feedback = preload("res://combat_feedback.gd")
+var feedback: Feedback = Feedback.new()
 const Pose = preload("res://character_pose.gd")
 var pose: Pose = Pose.new()
 const Facility = preload("res://facility_visual.gd")
@@ -33,6 +36,7 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventScreenDrag:
 		touch[event.index] = event.position
 func _physics_process(dt: float) -> void:
+	feedback.tick(dt)
 	rules.tick(dt)
 	progression.tick(dt)
 	if progression.completed:
@@ -45,6 +49,7 @@ func _physics_process(dt: float) -> void:
 			enemy.reset()
 			attack_edge = false
 			combat.reset()
+			feedback.reset()
 			hazard_lock = false
 			touch.clear()
 		queue_redraw()
@@ -67,6 +72,7 @@ func _physics_process(dt: float) -> void:
 		hazard_lock = rules.damage()
 		if hazard_lock:
 			combat.reset()
+			feedback.emit_hit(player, false)
 	if not hit: hazard_lock = false
 	if attack and not attack_edge and rules.health > 0:
 		combat.begin(motor.facing)
@@ -74,9 +80,11 @@ func _physics_process(dt: float) -> void:
 	if combat.step(dt, player, enemy.position) and rules.health > 0:
 		if progression.attack(player.distance_to(enemy.position)):
 			enemy.react_to_hit(progression.enemy_health)
+			feedback.emit_hit(enemy.position, true)
 	if rules.health > 0 and enemy.step(dt, player, progression.enemy_health > 0):
 		if rules.damage():
 			combat.reset()
+			feedback.emit_hit(player, false)
 	if rules.health > 0:
 		progression.visit(player.x)
 	if rules.health <= 0:
@@ -86,6 +94,7 @@ func _physics_process(dt: float) -> void:
 		hazard_lock = false
 		enemy.reset_attack()
 		combat.reset()
+		feedback.reset()
 	queue_redraw()
 func _draw() -> void:
 	facility.paint(self)
@@ -104,6 +113,7 @@ func _draw() -> void:
 		if enemy.state == "windup":
 			draw_arc(enemy.position, 42.0, 0.0, TAU, 32, Color("fbbf24"), 2.0)
 	draw_rect(Rect2(920, 340, 24, 90), Color("52ffae") if progression.enemy_health == 0 else Color("733b53"), false, 3)
+	feedback.paint(self)
 	var font := ThemeDB.fallback_font
 	draw_string(font, Vector2(24, 88), "Motion: " + motor.state + " | Attack: " + combat.state + " | Enemy: " + enemy.state, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("98c7dd"))
 	draw_string(font, Vector2(24, 63), "Reach checkpoint, defeat drone (X), then exit. Enemy HP: %d" % progression.enemy_health, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
@@ -115,9 +125,9 @@ func _draw() -> void:
 		draw_string(font,Vector2(item[0]+10,498),item[1],HORIZONTAL_ALIGNMENT_LEFT,-1,18,Color.WHITE)
 
 func _draw_character() -> void:
-	var points: Dictionary = LimbSolver.constrain(pose.joints())
+	var points: Dictionary = LimbSolver.constrain(CombatPose.apply(pose.joints(), combat.state, combat.remaining))
 	var origin := player + Vector2(0, 20)
-	var side: float = motor.facing
+	var side: float = motor.facing if combat.state == "idle" else combat.direction
 	var tint := Color("fbbf24") if rules.dash_remaining > 0 else Color("38d9ff")
 	var links := [["hip","knee_l"],["knee_l","foot_l"],["hip","knee_r"],["knee_r","foot_r"],["hip","shoulder"],["shoulder","elbow_l"],["elbow_l","hand_l"],["shoulder","elbow_r"],["elbow_r","hand_r"]]
 	for link in links:
