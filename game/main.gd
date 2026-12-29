@@ -37,6 +37,7 @@ func _physics_process(dt: float) -> void:
 	if progression.completed:
 		if Input.is_physical_key_pressed(KEY_R) or not touch.is_empty():
 			progression = Progression.new()
+			motor.geometry.reset_lift()
 			rules = Rules.new()
 			motor.reset(progression.spawn())
 			pose.reset()

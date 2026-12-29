@@ -28,6 +28,7 @@ func step(dt: float, axis: float, jump: bool, dash: bool, rules: GameRules) -> v
 	landing_remaining = maxf(0.0, landing_remaining - dt)
 	axis = clampf(axis, -1.0, 1.0)
 	var grounded := geometry.supported(position)
+	position = geometry.advance(dt, position)
 	if axis != 0.0 and rules.dash_remaining <= 0.0:
 		facing = signf(axis)
 	if dash and not dash_edge:
