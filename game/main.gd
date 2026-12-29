@@ -4,9 +4,8 @@ var rules: GameRules = Rules.new()
 const Progression = preload("res://progression.gd")
 var progression: Progression = Progression.new()
 var attack_edge := false
-var enemy_x := 790.0
-var enemy_direction := -1.0
-var enemy_contact := false
+const Enemy = preload("res://enemy_controller.gd")
+var enemy: Enemy = Enemy.new()
 const Motor = preload("res://player_motor.gd")
 var motor: Motor = Motor.new()
 var player: Vector2:
@@ -41,11 +40,9 @@ func _physics_process(dt: float) -> void:
 			rules = Rules.new()
 			motor.reset(progression.spawn())
 			pose.reset()
-			enemy_x = 790.0
-			enemy_contact = false
+			enemy.reset()
 			attack_edge = false
 			hazard_lock = false
-			enemy_direction = -1.0
 			touch.clear()
 		queue_redraw()
 		return
@@ -65,20 +62,12 @@ func _physics_process(dt: float) -> void:
 	var hit := Rect2(player - Vector2(12, 20), Vector2(24, 40)).intersects(spikes)
 	if hit and not hazard_lock: hazard_lock = rules.damage()
 	if not hit: hazard_lock = false
-	if progression.enemy_health > 0:
-		if absf(player.x - enemy_x) < 140.0:
-			enemy_direction = signf(player.x - enemy_x)
-		elif enemy_x <= 740.0 or enemy_x >= 860.0:
-			enemy_direction = 1.0 if enemy_x <= 740.0 else -1.0
-		enemy_x = clampf(enemy_x + enemy_direction * 45.0 * dt, 735.0, 865.0)
 	if attack and not attack_edge:
-		progression.attack(Vector2(player.x, player.y).distance_to(Vector2(enemy_x, 410)))
+		if progression.attack(player.distance_to(enemy.position)):
+			enemy.react_to_hit(progression.enemy_health)
 	attack_edge = attack
-	var contact: bool = progression.enemy_health > 0 and absf(player.x - enemy_x) < 25.0 and absf(player.y - 410.0) < 32.0
-	if contact and not enemy_contact:
-		enemy_contact = rules.damage()
-	if not contact:
-		enemy_contact = false
+	if enemy.step(dt, player, progression.enemy_health > 0):
+		rules.damage()
 	if rules.health > 0:
 		progression.visit(player.x)
 	if rules.health <= 0:
@@ -97,10 +86,12 @@ func _draw() -> void:
 	_draw_character()
 	draw_rect(Rect2(673, 365, 14, 65), Color("52ffae") if progression.checkpoint_active else Color("66758b"))
 	if progression.enemy_health > 0:
-		draw_rect(Rect2(enemy_x - 15, 390, 30, 40), Color("e07a5f"))
+		draw_rect(Rect2(enemy.position - Vector2(15,20), Vector2(30,40)), enemy.tint())
+		if enemy.state == "windup":
+			draw_arc(enemy.position, 42.0, 0.0, TAU, 32, Color("fbbf24"), 2.0)
 	draw_rect(Rect2(920, 340, 24, 90), Color("52ffae") if progression.enemy_health == 0 else Color("733b53"), false, 3)
 	var font := ThemeDB.fallback_font
-	draw_string(font, Vector2(24, 88), "Motion: " + motor.state, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("98c7dd"))
+	draw_string(font, Vector2(24, 88), "Motion: " + motor.state + " | Enemy: " + enemy.state, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("98c7dd"))
 	draw_string(font, Vector2(24, 63), "Reach checkpoint, defeat drone (X), then exit. Enemy HP: %d" % progression.enemy_health, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
 	if progression.completed:
 		draw_string(font, Vector2(295, 250), "SECTOR COMPLETE - R / tap to restart", HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color.WHITE)
