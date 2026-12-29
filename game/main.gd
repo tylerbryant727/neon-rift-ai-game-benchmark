@@ -28,7 +28,7 @@ var feedback: Feedback = Feedback.new()
 const Pose = preload("res://character_pose.gd")
 var pose: Pose = Pose.new()
 const Facility = preload("res://facility_visual.gd")
-var facility: Facility = Facility.new()
+var facility: Facility
 var hazard_lock := false
 var touch := {}
 var paused := false
@@ -73,8 +73,12 @@ func touch_action(at: Vector2) -> String:
 		if CONTROL_BOXES[action].has_point(at):
 			return action
 	return ""
-var spikes := Rect2(420, 408, 100, 22)
+var spikes := Facility.HAZARD
 func _ready() -> void:
+	facility = Facility.new()
+	facility.name = "StaticFacility"
+	facility.z_index = -1
+	add_child(facility)
 	sound_bank.setup(self)
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -171,22 +175,24 @@ func _physics_process(dt: float) -> void:
 		sound_bank.play("respawn")
 	queue_redraw()
 func _draw() -> void:
-	facility.paint(self)
 	motor.geometry.paint(self)
+	var tooth_width := spikes.size.x/5.0
 	for i in range(5):
-		var x := 420.0 + i * 20.0
-		draw_colored_polygon(PackedVector2Array([Vector2(x,430),Vector2(x+10,408),Vector2(x+20,430)]),Color("ff5874"))
+		var x := spikes.position.x + i*tooth_width
+		draw_colored_polygon(PackedVector2Array([Vector2(x,spikes.end.y),Vector2(x+tooth_width*0.5,spikes.position.y),Vector2(x+tooth_width,spikes.end.y)]),Color("ff5874"))
+	Facility.paint_checkpoint(self, progression.checkpoint_active)
+	Facility.paint_exit(self, Facility.gate_open(progression.checkpoint_active, progression.enemy_health))
+	Facility.paint_shadow(self, player, motor.geometry.all_surfaces())
 	_draw_character()
 	if combat.state == "windup" or combat.state == "active":
 		var angle := 0.0 if combat.direction > 0.0 else PI
 		var tint := Color("fbbf24") if combat.state == "active" else Color("597b91")
 		draw_arc(player, 58.0, angle-0.6, angle+0.6, 20, tint, 3.0)
-	draw_rect(Rect2(673, 365, 14, 65), Color("52ffae") if progression.checkpoint_active else Color("66758b"))
 	if progression.enemy_health > 0:
+		Facility.paint_shadow(self, enemy.position, motor.geometry.all_surfaces())
 		Art.paint_drone(self, enemy.position, enemy.direction, enemy.tint(), progression.enemy_health)
 		if enemy.state == "windup":
 			draw_arc(enemy.position, 42.0, 0.0, TAU, 32, Color("fbbf24"), 2.0)
-	draw_rect(Rect2(920, 340, 24, 90), Color("52ffae") if progression.enemy_health == 0 else Color("733b53"), false, 3)
 	feedback.paint(self)
 	_draw_hud()
 

@@ -20,6 +20,7 @@ SUITES = [
     ('audio', 'res://tests/test_audio.gd', 'AUDIO_SUITE_COMPLETE'),
     ('character_art', 'res://tests/test_character_art.gd', 'CHARACTER_ART_SUITE_COMPLETE'),
     ('session', 'res://tests/test_session.gd', 'SESSION_SUITE_COMPLETE'),
+    ('facility', 'res://tests/test_facility.gd', 'FACILITY_SUITE_COMPLETE'),
 ]
 
 def execute(command, marker=None):

@@ -1,0 +1,46 @@
+name: Rendered visual evidence
+on:
+  push:
+    paths:
+      - 'game/**'
+      - '.github/workflows/visual-capture.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned engine and virtual display
+        run: |
+          set -euo pipefail
+          base=https://github.com/godotengine/godot-builds/releases/download/4.4.1-stable
+          curl -fL --retry 3 "$base/Godot_v4.4.1-stable_linux.x86_64.zip" -o godot.zip
+          unzip -q godot.zip
+          chmod +x Godot_v4.4.1-stable_linux.x86_64
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y xvfb xauth
+          fi
+      - name: Import and capture actual rendered frames
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          set -euo pipefail
+          engine="$PWD/Godot_v4.4.1-stable_linux.x86_64"
+          "$engine" --headless --path game --editor --import
+          mkdir -p results/visual
+          timeout 60s xvfb-run -a -s "-screen 0 1280x720x24" "$engine" --path game --audio-driver Dummy --rendering-method gl_compatibility --resolution 960x540 --script res://tests/capture_visual.gd -- "$PWD/results/visual" 2>&1 | tee results/visual/capture.log
+          grep -q '^VISUAL_CAPTURE_COMPLETE$' results/visual/capture.log
+          if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' results/visual/capture.log; then exit 1; fi
+          test "$(find results/visual -name '*.png' | wc -l)" -eq 5
+          printf '%s\n' "$GITHUB_SHA" > results/visual/commit.txt
+          "$engine" --version > results/visual/engine.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: neon-rift-rendered-frames
+          path: results/visual/
+          if-no-files-found: warn
