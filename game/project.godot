@@ -6,6 +6,11 @@ run/main_scene="res://main.tscn"
 window/size/viewport_width=960
 window/size/viewport_height=540
 window/stretch/mode="canvas_items"
+window/stretch/aspect="keep"
+
+[input_devices]
+pointing/emulate_mouse_from_touch=true
+pointing/emulate_touch_from_mouse=false
 [rendering]
 renderer/rendering_method="gl_compatibility"
 

@@ -35,6 +35,9 @@ const MOUSE_POINTER := -100
 const VIEW_BUTTON := Rect2(708,14,112,38)
 var hazard_lock := false
 var touch := {}
+# Preserve brief action taps until the next physics sample. Keyed by pointer so cancellation is isolated.
+var pending_actions := {}
+const TAP_ACTIONS := ["jump", "dash", "attack"]
 var paused := false
 const Settings = preload("res://player_settings.gd")
 var settings: Settings = Settings.new()
@@ -61,7 +64,7 @@ func set_paused(value: bool) -> void:
 		return
 	paused = value
 	settings_open = false
-	touch.clear()
+	_clear_controls()
 	for voice in sound_bank.players:
 		voice.stream_paused = value
 	queue_redraw()
@@ -79,13 +82,28 @@ func restart_run() -> void:
 	feedback.reset()
 	audio_events.reset()
 	hazard_lock = false
-	touch.clear()
+	_clear_controls()
 	paused = false
 	settings_open = false
 	for voice in sound_bank.players:
 		voice.stop()
 		voice.stream_paused = false
 	queue_redraw()
+func _clear_controls() -> void:
+	touch.clear()
+	pending_actions.clear()
+func _cancel_pointer(index: int) -> void:
+	touch.erase(index)
+	pending_actions.erase(index)
+func _move_pointer(at: Vector2, index: int) -> void:
+	var action := touch_action(at)
+	var previous := touch_action(touch[index]) if touch.has(index) else ""
+	touch[index] = at
+	if action in TAP_ACTIONS and action != previous:
+		if not pending_actions.has(index):
+			pending_actions[index] = []
+		if not action in pending_actions[index]:
+			pending_actions[index].append(action)
 func touch_action(at: Vector2) -> String:
 	for action in CONTROL_BOXES:
 		if CONTROL_BOXES[action].has_point(at):
@@ -117,7 +135,7 @@ func show_settings(value: bool) -> void:
 	if not paused or progression.completed:
 		return
 	settings_open = value
-	touch.clear()
+	_clear_controls()
 	queue_redraw()
 func _sync_view() -> void:
 	if is_instance_valid(facility):
@@ -156,7 +174,7 @@ func _pointer(at: Vector2, index: int, pressed: bool) -> void:
 	elif VIEW_BUTTON.has_point(at):
 		toggle_view()
 	elif touch_action(at) != "":
-		touch[index] = at
+		_move_pointer(at,index)
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key: int = event.physical_keycode if event.physical_keycode != 0 else event.keycode
@@ -176,16 +194,21 @@ func _input(event: InputEvent) -> void:
 		elif event.physical_keycode == KEY_C or event.keycode == KEY_C:
 			toggle_view()
 	elif event is InputEventScreenTouch:
-		_pointer(event.position,event.index,event.pressed)
+		if event.canceled:
+			_cancel_pointer(event.index)
+		else:
+			_pointer(event.position,event.index,event.pressed)
 	elif event is InputEventScreenDrag and touch.has(event.index):
-		touch[event.index] = event.position
+		_move_pointer(event.position,event.index)
 	elif event is InputEventMouseButton and event.device != InputEvent.DEVICE_ID_EMULATION and event.button_index == MOUSE_BUTTON_LEFT:
 		_pointer(event.position,MOUSE_POINTER,event.pressed)
 	elif event is InputEventMouseMotion and event.device != InputEvent.DEVICE_ID_EMULATION and touch.has(MOUSE_POINTER):
-		touch[MOUSE_POINTER] = event.position
+		_move_pointer(event.position,MOUSE_POINTER)
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
-		touch.clear()
+	if what == NOTIFICATION_WM_MOUSE_EXIT:
+		_cancel_pointer(MOUSE_POINTER)
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED] and is_node_ready():
+		_clear_controls()
 		if not paused and not progression.completed:
 			set_paused(true)
 func _physics_process(dt: float) -> void:
@@ -207,6 +230,11 @@ func _physics_process(dt: float) -> void:
 			"dash": dash = true
 			"jump": jump = true
 			"attack": attack = true
+	for actions in pending_actions.values():
+		jump = jump or "jump" in actions
+		dash = dash or "dash" in actions
+		attack = attack or "attack" in actions
+	pending_actions.clear()
 	if left_pressed or right_pressed:
 		axis = float(int(right_pressed) - int(left_pressed))
 	var previous_state := motor.state
@@ -247,8 +275,10 @@ func _physics_process(dt: float) -> void:
 		if not checkpoint_before and progression.checkpoint_active:
 			sound_bank.play("checkpoint")
 		if progression.completed:
+			_clear_controls()
 			sound_bank.play("complete")
 	if rules.health <= 0:
+		_clear_controls()
 		motor.reset(progression.spawn())
 		pose.reset()
 		rules = Rules.new()

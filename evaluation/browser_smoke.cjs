@@ -107,6 +107,39 @@ const path = require('node:path');
     const reloaded=await frame(page,'11-browser-settings-reloaded');
     check(near(pixel(reloaded,535,264),[53,70,80]) && near(pixel(reloaded,355,287),[49,86,108]),'audio preferences survive browser reload');
 
+    // Fresh mobile-emulated browser context; use real Chromium touch events,
+    // not synthetic Godot events. A 16:9 viewport scales the original HUD.
+    const mobile = await browser.newPage({viewport:{width:800,height:450},hasTouch:true,isMobile:true,deviceScaleFactor:1});
+    mobile.on('pageerror', error=>errors.push(error.message));
+    mobile.on('console', msg=>{if(msg.type()==='error') errors.push(msg.text());});
+    await mobile.goto('http://127.0.0.1:8000/index.html',{waitUntil:'domcontentloaded',timeout:60000});
+    await mobile.waitForFunction(()=>{
+      const status=document.getElementById('status');
+      const canvas=document.querySelector('canvas');
+      return (!status || getComputedStyle(status).display==='none') && canvas && canvas.width>0 && canvas.height>0;
+    },null,{timeout:60000});
+    await mobile.touchscreen.tap(400,225);
+    await mobile.waitForTimeout(300);
+    const cdp=await mobile.context().newCDPSession(mobile);
+    const point=(x,y,id)=>({x:x*800/960,y:y*450/540,id});
+    const send=(type,touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
+    const mobilePixel=(img,x,y)=>pixel(img,Math.round(x*800/960),Math.round(y*450/540));
+    const base=await frame(mobile,'12-mobile-start');
+    check(near(mobilePixel(base,125,470),[32,57,76]),'scaled mobile HUD renders idle controls');
+    await send('touchStart',[point(165,490,1),point(775,490,2)]);
+    const held=await frame(mobile,'13-mobile-multitouch');
+    check(near(mobilePixel(held,125,470),[49,86,108]) && near(mobilePixel(held,735,470),[49,86,108]),'simultaneous touch highlights movement and jump');
+    await send('touchCancel',[]);
+    const canceled=await frame(mobile,'14-mobile-canceled');
+    check(near(mobilePixel(canceled,125,470),[32,57,76]) && near(mobilePixel(canceled,735,470),[32,57,76]),'touch cancellation releases both controls');
+    await mobile.touchscreen.tap(880*800/960,30*450/540);
+    const mobilePause=await frame(mobile,'15-mobile-pause');
+    check(near(mobilePixel(mobilePause,318,175),[23,43,60]),'scaled touch pause opens overlay');
+    await mobile.touchscreen.tap(480*800/960,285*450/540);
+    const mobileResume=await frame(mobile,'16-mobile-resume');
+    check(!near(mobilePixel(mobileResume,318,175),[23,43,60]),'scaled touch resume closes overlay');
+    await mobile.close();
+
     for (const file of ['index.js','index.wasm','index.pck']) {
       if (!loaded.has(file)) errors.push('Required successful request absent: '+file);
     }

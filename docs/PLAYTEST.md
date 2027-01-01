@@ -22,3 +22,6 @@ Press C or click/tap CLOSE to test a closer view. WIDE restores the full arena. 
 
 ## Player audio preferences
 Pause (Esc or the pause button), then select SETTINGS or press S. Use left/right or the minus/plus buttons to adjust effects volume, M or the mute button to toggle mute, and Esc or BACK to return to the pause menu. Settings do not modify the level or progression. Preferences use local device/browser storage; persistence across browser profiles/devices is not supported.
+
+## Mobile input stabilization
+Brief jump, dash and attack taps are sampled on the next physics update, including taps released before that update. Movement remains hold-based. Simultaneous fingers are tracked independently; opposite directions cancel, and a drag outside a button releases its active direction. Touch cancellation, application suspension, pause, restart, completion and respawn clear affected controls. A mouse leaving the game window clears its own action. Test on a physical touchscreen, including interruptions, screen rotation and low frame rates. Browser touch emulation is not Android device certification.
