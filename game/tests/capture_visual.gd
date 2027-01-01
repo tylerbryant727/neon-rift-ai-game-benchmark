@@ -44,7 +44,14 @@ func _run() -> void:
 	arena.show_settings(true)
 	ok = (await capture(arena,"08-audio-settings")) and ok
 	arena.restart_run()
-	arena.progression.completed = true
+	if arena.sector_view.close_view:
+		arena.toggle_view()
+	arena.player = Vector2(925,410)
+	arena.progression.checkpoint_active = true
+	arena.progression.enemy_health = 0
+	arena.progression.visit(arena.player.x)
+	arena.sector_view.reset(arena.player.x)
+	arena._sync_view()
 	ok = (await capture(arena,"09-sector-transition")) and ok
 	arena.next_sector()
 	arena.player = Vector2(350,410)

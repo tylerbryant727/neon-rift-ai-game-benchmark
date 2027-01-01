@@ -10,3 +10,6 @@ Batch 18 baseline e7b2613a06fe171f0e8754637a00103d3a568619 passed 204 assertions
 
 ## Local evidence
 Godot 4.8.stable.official.6b1d9928d: 227 passing assertions across 21 suites, plus import and launch; no stderr. Two-sector input-only run completed in 869 simulated physics steps including pauses, combat and final restart. This is deterministic automated input, not a measured human completion time. Pinned 4.4.1 export/render and browser checks pending CI.
+
+## Visual evidence correction
+First pinned capture passed, but its staged completion background still showed the initial checkpoint and enemy counts. Corrected the capture fixture to set valid objective state and exit position via progression.visit(), and use wide framing for the new sector. No gameplay change. This is staged visual evidence, not a recorded human run.
