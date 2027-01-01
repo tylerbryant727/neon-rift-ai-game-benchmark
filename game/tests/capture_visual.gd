@@ -40,6 +40,9 @@ func _run() -> void:
 	arena.sector_view.reset(arena.player.x)
 	arena._sync_view()
 	ok = (await capture(arena,"07-close-encounter")) and ok
+	arena.set_paused(true)
+	arena.show_settings(true)
+	ok = (await capture(arena,"08-audio-settings")) and ok
 	arena.free()
 	await process_frame
 	print("VISUAL_CAPTURE_COMPLETE" if ok else "VISUAL_CAPTURE_FAILED")

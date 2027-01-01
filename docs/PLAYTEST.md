@@ -19,3 +19,6 @@ Record device, OS, engine/build SHA, gameplay video and defects. Do not claim re
 
 ## Optional close camera and input
 Press C or click/tap CLOSE to test a closer view. WIDE restores the full arena. Camera is presentation-only; no collision changes. Mouse input works on visible buttons, but single-pointer mouse cannot hold multiple controls. Losing application focus pauses the game. Review close-view hazard readability and camera motion before approving it as the default.
+
+## Player audio preferences
+Pause (Esc or the pause button), then select SETTINGS or press S. Use left/right or the minus/plus buttons to adjust effects volume, M or the mute button to toggle mute, and Esc or BACK to return to the pause menu. Settings do not modify the level or progression. Preferences use local device/browser storage; persistence across browser profiles/devices is not supported.

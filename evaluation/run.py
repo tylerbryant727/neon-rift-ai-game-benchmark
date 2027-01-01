@@ -23,6 +23,7 @@ SUITES = [
     ('facility', 'res://tests/test_facility.gd', 'FACILITY_SUITE_COMPLETE'),
     ('playthrough', 'res://tests/test_playthrough.gd', 'PLAYTHROUGH_SUITE_COMPLETE'),
     ('view', 'res://tests/test_view.gd', 'VIEW_SUITE_COMPLETE'),
+    ('settings', 'res://tests/test_settings.gd', 'SETTINGS_SUITE_COMPLETE'),
 ]
 
 def execute(command, marker=None):

@@ -80,6 +80,33 @@ const path = require('node:path');
     await page.keyboard.press('c');
     const wide=await frame(page,'07-browser-wide-view');
     check(near(pixel(wide,715,20),[32,57,76]),'keyboard restores wide view');
+    await page.mouse.click(880,30);
+    await page.mouse.click(480,240);
+    const prefs=await frame(page,'08-browser-settings');
+    check(near(pixel(prefs,530,264),[56,217,255]),'settings displays full volume');
+    await page.mouse.click(380,253);
+    await page.mouse.click(480,301);
+    const adjusted=await frame(page,'09-browser-audio-adjusted');
+    check(near(pixel(adjusted,535,264),[53,70,80]),'volume decrease updates rendered bar');
+    check(near(pixel(adjusted,355,287),[49,86,108]),'mute toggles rendered state');
+    await page.keyboard.press('Escape');
+    const back=await frame(page,'10-browser-settings-back');
+    check(near(pixel(back,318,175),[23,43,60]) && !near(pixel(back,355,287),[49,86,108]),'settings returns to paused game');
+    // Allow the browser filesystem to synchronize before reloading.
+    await page.waitForTimeout(6500);
+    await page.reload({waitUntil:'domcontentloaded',timeout:60000});
+    await page.waitForFunction(() => {
+      const status=document.getElementById('status');
+      const canvas=document.querySelector('canvas');
+      return (!status || getComputedStyle(status).display==='none') && canvas && canvas.width>0 && canvas.height>0;
+    },null,{timeout:60000});
+    await page.locator('canvas').click({position:{x:480,y:270}});
+    await page.waitForTimeout(300);
+    await page.mouse.click(880,30);
+    await page.mouse.click(480,240);
+    const reloaded=await frame(page,'11-browser-settings-reloaded');
+    check(near(pixel(reloaded,535,264),[53,70,80]) && near(pixel(reloaded,355,287),[49,86,108]),'audio preferences survive browser reload');
+
     for (const file of ['index.js','index.wasm','index.pck']) {
       if (!loaded.has(file)) errors.push('Required successful request absent: '+file);
     }

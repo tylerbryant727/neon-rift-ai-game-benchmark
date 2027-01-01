@@ -20,6 +20,15 @@ var streams: Dictionary = {}
 var players: Array[AudioStreamPlayer] = []
 var cursor := 0
 var muted := false
+var volume := 100
+func set_preferences(level: int, mute: bool) -> void:
+	volume = clampi(level,0,100)
+	muted = mute
+	var gain := -80.0 if volume == 0 else -8.0 + linear_to_db(float(volume)/100.0)
+	for voice in players:
+		voice.volume_db = gain
+		if muted or volume == 0:
+			voice.stop()
 func setup(owner: Node) -> void:
 	if not players.is_empty():
 		return
@@ -30,8 +39,9 @@ func setup(owner: Node) -> void:
 		voice.volume_db = -8.0
 		owner.add_child(voice)
 		players.append(voice)
+	set_preferences(volume,muted)
 func play(cue: String) -> void:
-	if muted or players.is_empty() or not streams.has(cue):
+	if muted or volume == 0 or players.is_empty() or not streams.has(cue):
 		return
 	var voice := players[cursor]
 	cursor = (cursor+1)%players.size()

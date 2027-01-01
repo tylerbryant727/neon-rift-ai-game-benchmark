@@ -36,6 +36,16 @@ const VIEW_BUTTON := Rect2(708,14,112,38)
 var hazard_lock := false
 var touch := {}
 var paused := false
+const Settings = preload("res://player_settings.gd")
+var settings: Settings = Settings.new()
+var settings_path := Settings.DEFAULT_PATH
+var settings_open := false
+var settings_message := ""
+const SETTINGS_BUTTON := Rect2(350,224,260,34)
+const VOLUME_DOWN := Rect2(350,232,62,42)
+const VOLUME_UP := Rect2(548,232,62,42)
+const MUTE_BUTTON := Rect2(350,282,260,38)
+const SETTINGS_BACK := Rect2(350,328,260,38)
 const PAUSE_BUTTON := Rect2(830, 14, 110, 38)
 const RESUME_BUTTON := Rect2(350, 265, 260, 46)
 const RESTART_BUTTON := Rect2(350, 320, 260, 46)
@@ -50,6 +60,7 @@ func set_paused(value: bool) -> void:
 	if progression.completed:
 		return
 	paused = value
+	settings_open = false
 	touch.clear()
 	for voice in sound_bank.players:
 		voice.stream_paused = value
@@ -70,6 +81,7 @@ func restart_run() -> void:
 	hazard_lock = false
 	touch.clear()
 	paused = false
+	settings_open = false
 	for voice in sound_bank.players:
 		voice.stop()
 		voice.stream_paused = false
@@ -85,7 +97,28 @@ func _ready() -> void:
 	facility.name = "StaticFacility"
 	facility.z_index = -1
 	add_child(facility)
+	var load_status := settings.load_from(settings_path)
+	if load_status != OK:
+		settings_message = "Preferences unavailable; defaults loaded."
 	sound_bank.setup(self)
+	sound_bank.set_preferences(settings.volume,settings.muted)
+func _apply_settings() -> void:
+	sound_bank.set_preferences(settings.volume,settings.muted)
+	var result := settings.save_to(settings_path)
+	settings_message = "Preferences saved" if result == OK else "Save unavailable; applied for this session"
+	queue_redraw()
+func adjust_volume(amount: int) -> void:
+	settings.set_volume(settings.volume+amount)
+	_apply_settings()
+func toggle_mute() -> void:
+	settings.muted = not settings.muted
+	_apply_settings()
+func show_settings(value: bool) -> void:
+	if not paused or progression.completed:
+		return
+	settings_open = value
+	touch.clear()
+	queue_redraw()
 func _sync_view() -> void:
 	if is_instance_valid(facility):
 		facility.position = sector_view.offset()
@@ -102,8 +135,19 @@ func _pointer(at: Vector2, index: int, pressed: bool) -> void:
 	elif progression.completed:
 		if RESTART_BUTTON.has_point(at):
 			restart_run()
+	elif paused and settings_open:
+		if VOLUME_DOWN.has_point(at):
+			adjust_volume(-10)
+		elif VOLUME_UP.has_point(at):
+			adjust_volume(10)
+		elif MUTE_BUTTON.has_point(at):
+			toggle_mute()
+		elif SETTINGS_BACK.has_point(at):
+			show_settings(false)
 	elif paused:
-		if RESUME_BUTTON.has_point(at):
+		if SETTINGS_BUTTON.has_point(at):
+			show_settings(true)
+		elif RESUME_BUTTON.has_point(at):
 			set_paused(false)
 		elif RESTART_BUTTON.has_point(at):
 			restart_run()
@@ -115,7 +159,17 @@ func _pointer(at: Vector2, index: int, pressed: bool) -> void:
 		touch[index] = at
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.physical_keycode == KEY_ESCAPE or event.keycode == KEY_ESCAPE:
+		var key: int = event.physical_keycode if event.physical_keycode != 0 else event.keycode
+		if settings_open:
+			match key:
+				KEY_ESCAPE, KEY_S: show_settings(false)
+				KEY_LEFT: adjust_volume(-10)
+				KEY_RIGHT: adjust_volume(10)
+				KEY_M: toggle_mute()
+			return
+		if key == KEY_S and paused and not progression.completed:
+			show_settings(true)
+		elif event.physical_keycode == KEY_ESCAPE or event.keycode == KEY_ESCAPE:
 			set_paused(not paused)
 		elif (event.physical_keycode == KEY_R or event.keycode == KEY_R) and (paused or progression.completed):
 			restart_run()
@@ -262,10 +316,24 @@ func _draw_hud() -> void:
 		draw_rect(Rect2(0,0,960,540),Color(0.03,0.06,0.10,0.85))
 		draw_rect(Rect2(310,165,340,225),Color("172b3c"))
 		draw_rect(Rect2(310,165,340,225),Color("527c92"),false,2)
-		draw_string(font,Vector2(330,214),"SECTOR COMPLETE" if progression.completed else "GAME PAUSED",HORIZONTAL_ALIGNMENT_CENTER,300,26,Color.WHITE)
-		if paused:
-			_draw_button(RESUME_BUTTON,"RESUME / ESC",false)
-		_draw_button(RESTART_BUTTON,"RESTART / R",false)
+		if settings_open:
+			draw_string(font,Vector2(330,198),"AUDIO SETTINGS",HORIZONTAL_ALIGNMENT_CENTER,300,24,Color.WHITE)
+			draw_string(font,Vector2(330,220),"Effects volume / left and right",HORIZONTAL_ALIGNMENT_CENTER,300,13,Color("98c7dd"))
+			_draw_button(VOLUME_DOWN,"−",false)
+			_draw_button(VOLUME_UP,"+",false)
+			draw_string(font,Vector2(412,253),"%d%%" % settings.volume,HORIZONTAL_ALIGNMENT_CENTER,136,22,Color.WHITE)
+			draw_rect(Rect2(422,262,116,5),Color("354650"))
+			draw_rect(Rect2(422,262,116*float(settings.volume)/100.0,5),Color("38d9ff"))
+			_draw_button(MUTE_BUTTON,"UNMUTE / M" if settings.muted else "MUTE / M",settings.muted)
+			_draw_button(SETTINGS_BACK,"BACK / ESC",false)
+			if not settings_message.is_empty():
+				draw_string(font,Vector2(325,383),settings_message,HORIZONTAL_ALIGNMENT_CENTER,310,11,Color("98c7dd"))
+		else:
+			draw_string(font,Vector2(330,214),"SECTOR COMPLETE" if progression.completed else "GAME PAUSED",HORIZONTAL_ALIGNMENT_CENTER,300,26,Color.WHITE)
+			if paused:
+				_draw_button(SETTINGS_BUTTON,"SETTINGS / S",false)
+				_draw_button(RESUME_BUTTON,"RESUME / ESC",false)
+			_draw_button(RESTART_BUTTON,"RESTART / R",false)
 func _draw_button(rect: Rect2, label: String, active: bool) -> void:
 	draw_rect(rect,Color("31566c") if active else Color("20394c"))
 	draw_rect(rect,Color("38d9ff") if active else Color("527c92"),false,1)
