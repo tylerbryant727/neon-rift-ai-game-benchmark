@@ -16,3 +16,6 @@ Cross the spikes using the platforms/lift, activate the checkpoint, defeat the d
 - Confirm completion stays visible while an action finger remains down. Restart only on R or the explicit restart button.
 - Check HUD legibility, art, animation and actual audio on target devices.
 Record device, OS, engine/build SHA, gameplay video and defects. Do not claim release readiness before manual sign-off.
+
+## Optional close camera and input
+Press C or click/tap CLOSE to test a closer view. WIDE restores the full arena. Camera is presentation-only; no collision changes. Mouse input works on visible buttons, but single-pointer mouse cannot hold multiple controls. Losing application focus pauses the game. Review close-view hazard readability and camera motion before approving it as the default.

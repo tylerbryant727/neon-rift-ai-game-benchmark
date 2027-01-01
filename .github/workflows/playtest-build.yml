@@ -61,7 +61,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p results/browser
-          npm install --prefix "$RUNNER_TEMP/neon-rift-browser" --no-save playwright@1.51.1 2>&1 | tee results/browser/npm-install.log
+          npm install --prefix "$RUNNER_TEMP/neon-rift-browser" --no-save playwright@1.51.1 pngjs@7.0.0 2>&1 | tee results/browser/npm-install.log
           "$RUNNER_TEMP/neon-rift-browser/node_modules/.bin/playwright" install --with-deps chromium 2>&1 | tee results/browser/browser-install.log
           python3 -m http.server 8000 --bind 127.0.0.1 --directory "$PWD/dist/web" > results/browser/server.log 2>&1 &
           server_pid=$!

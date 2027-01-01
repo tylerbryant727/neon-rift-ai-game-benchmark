@@ -29,6 +29,10 @@ const Pose = preload("res://character_pose.gd")
 var pose: Pose = Pose.new()
 const Facility = preload("res://facility_visual.gd")
 var facility: Facility
+const SectorView = preload("res://sector_view.gd")
+var sector_view: SectorView = SectorView.new()
+const MOUSE_POINTER := -100
+const VIEW_BUTTON := Rect2(708,14,112,38)
 var hazard_lock := false
 var touch := {}
 var paused := false
@@ -55,6 +59,8 @@ func restart_run() -> void:
 	motor.geometry.reset_lift()
 	rules = Rules.new()
 	motor.reset(progression.spawn())
+	sector_view.reset(player.x)
+	_sync_view()
 	pose.reset()
 	enemy.reset()
 	attack_edge = false
@@ -80,29 +86,54 @@ func _ready() -> void:
 	facility.z_index = -1
 	add_child(facility)
 	sound_bank.setup(self)
+func _sync_view() -> void:
+	if is_instance_valid(facility):
+		facility.position = sector_view.offset()
+		facility.scale = Vector2.ONE*sector_view.zoom()
+func toggle_view() -> void:
+	if paused or progression.completed:
+		return
+	sector_view.toggle(player.x)
+	_sync_view()
+	queue_redraw()
+func _pointer(at: Vector2, index: int, pressed: bool) -> void:
+	if not pressed:
+		touch.erase(index)
+	elif progression.completed:
+		if RESTART_BUTTON.has_point(at):
+			restart_run()
+	elif paused:
+		if RESUME_BUTTON.has_point(at):
+			set_paused(false)
+		elif RESTART_BUTTON.has_point(at):
+			restart_run()
+	elif PAUSE_BUTTON.has_point(at):
+		set_paused(true)
+	elif VIEW_BUTTON.has_point(at):
+		toggle_view()
+	elif touch_action(at) != "":
+		touch[index] = at
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.physical_keycode == KEY_ESCAPE or event.keycode == KEY_ESCAPE:
 			set_paused(not paused)
 		elif (event.physical_keycode == KEY_R or event.keycode == KEY_R) and (paused or progression.completed):
 			restart_run()
+		elif event.physical_keycode == KEY_C or event.keycode == KEY_C:
+			toggle_view()
 	elif event is InputEventScreenTouch:
-		if not event.pressed:
-			touch.erase(event.index)
-		elif progression.completed:
-			if RESTART_BUTTON.has_point(event.position):
-				restart_run()
-		elif paused:
-			if RESUME_BUTTON.has_point(event.position):
-				set_paused(false)
-			elif RESTART_BUTTON.has_point(event.position):
-				restart_run()
-		elif PAUSE_BUTTON.has_point(event.position):
-			set_paused(true)
-		elif touch_action(event.position) != "":
-			touch[event.index] = event.position
+		_pointer(event.position,event.index,event.pressed)
 	elif event is InputEventScreenDrag and touch.has(event.index):
 		touch[event.index] = event.position
+	elif event is InputEventMouseButton and event.device != InputEvent.DEVICE_ID_EMULATION and event.button_index == MOUSE_BUTTON_LEFT:
+		_pointer(event.position,MOUSE_POINTER,event.pressed)
+	elif event is InputEventMouseMotion and event.device != InputEvent.DEVICE_ID_EMULATION and touch.has(MOUSE_POINTER):
+		touch[MOUSE_POINTER] = event.position
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
+		touch.clear()
+		if not paused and not progression.completed:
+			set_paused(true)
 func _physics_process(dt: float) -> void:
 	if paused or progression.completed:
 		return
@@ -173,8 +204,12 @@ func _physics_process(dt: float) -> void:
 		feedback.reset()
 		audio_events.reset()
 		sound_bank.play("respawn")
+		sector_view.reset(player.x)
+	sector_view.step(dt,player.x)
+	_sync_view()
 	queue_redraw()
 func _draw() -> void:
+	draw_set_transform(sector_view.offset(),0.0,Vector2.ONE*sector_view.zoom())
 	motor.geometry.paint(self)
 	var tooth_width := spikes.size.x/5.0
 	for i in range(5):
@@ -194,6 +229,7 @@ func _draw() -> void:
 		if enemy.state == "windup":
 			draw_arc(enemy.position, 42.0, 0.0, TAU, 32, Color("fbbf24"), 2.0)
 	feedback.paint(self)
+	draw_set_transform(Vector2.ZERO)
 	_draw_hud()
 
 func _draw_hud() -> void:
@@ -207,10 +243,13 @@ func _draw_hud() -> void:
 	draw_rect(Rect2(144,64,95,10),Color("354650"))
 	draw_rect(Rect2(144,64,95*(1.0-clampf(rules.cooldown,0.0,1.0)),10),Color("38d9ff"))
 	var objective := "Reach checkpoint"
+	if not progression.checkpoint_active and player.x >= 280.0 and player.x < spikes.position.x:
+		objective = "Jump over live field"
 	if progression.checkpoint_active:
 		objective = "Neutralize drone" if progression.enemy_health > 0 else "Proceed to exit"
 	draw_string(font,Vector2(275,34),objective,HORIZONTAL_ALIGNMENT_LEFT,-1,20,Color.WHITE)
 	draw_string(font,Vector2(275,64),"CHECKPOINT: "+("LINKED" if progression.checkpoint_active else "OFFLINE")+"   |   DRONE: %d/2" % progression.enemy_health,HORIZONTAL_ALIGNMENT_LEFT,-1,14,Color("98c7dd"))
+	_draw_button(VIEW_BUTTON,"WIDE / C" if sector_view.close_view else "CLOSE / C",sector_view.close_view)
 	_draw_button(PAUSE_BUTTON,"PAUSE / ESC",false)
 	for action in CONTROL_BOXES:
 		var active := false

@@ -35,7 +35,7 @@ jobs:
           timeout 60s xvfb-run -a -s "-screen 0 1280x720x24" "$engine" --path game --audio-driver Dummy --rendering-method gl_compatibility --resolution 960x540 --script res://tests/capture_visual.gd -- "$PWD/results/visual" 2>&1 | tee results/visual/capture.log
           grep -q '^VISUAL_CAPTURE_COMPLETE$' results/visual/capture.log
           if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' results/visual/capture.log; then exit 1; fi
-          test "$(find results/visual -name '*.png' | wc -l)" -eq 5
+          test "$(find results/visual -name '*.png' | wc -l)" -eq 7
           printf '%s\n' "$GITHUB_SHA" > results/visual/commit.txt
           "$engine" --version > results/visual/engine.txt
       - uses: actions/upload-artifact@v4

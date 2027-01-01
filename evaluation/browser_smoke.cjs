@@ -1,6 +1,7 @@
-// Startup validation of an exported Godot game, not a device or full gameplay test.
+// Startup and input/HUD validation of the actual exported game, not a full gameplay test.
 const { chromium } = require('playwright');
 const fs = require('node:fs');
+const { PNG } = require('pngjs');
 const path = require('node:path');
 (async () => {
   const out = process.argv[2];
@@ -8,6 +9,30 @@ const path = require('node:path');
   fs.mkdirSync(out, {recursive:true});
   const errors = [];
   const loaded = new Set();
+  const checks = [];
+  function check(ok, name) {
+    if (!ok) throw new Error('Visual input check failed: '+name);
+    checks.push(name);
+    console.log('PASS: '+name);
+  }
+  function near(p, color, tolerance=10) {
+    return color.every((v,i)=>Math.abs(p[i]-v)<=tolerance);
+  }
+  function pixel(img,x,y) {
+    return [...img.data.subarray((y*img.width+x)*4,(y*img.width+x)*4+3)];
+  }
+  function playerX(img) {
+    let total=0,count=0;
+    for(let y=375;y<433;y++) for(let x=0;x<408;x++) {
+      if(near(pixel(img,x,y),[56,217,255])) {total+=x;count++;}
+    }
+    if(count<3) throw new Error('Player accent not detected in approach zone');
+    return total/count;
+  }
+  async function frame(page,name) {
+    await page.waitForTimeout(150);
+    return PNG.sync.read(await page.screenshot({path:path.join(out,name+'.png')}));
+  }
   const browser = await chromium.launch({headless:true,args:[
     '--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'
   ]});
@@ -30,11 +55,30 @@ const path = require('node:path');
     }, null, {timeout:60000});
     await page.locator('canvas').click({position:{x:480,y:270}});
     await page.waitForTimeout(500);
-    await page.screenshot({path:path.join(out,'01-browser-start.png')});
+    const initial = await frame(page,'01-browser-start');
     await page.keyboard.down('ArrowRight');
     await page.waitForTimeout(600);
     await page.keyboard.up('ArrowRight');
-    await page.screenshot({path:path.join(out,'02-browser-after-key.png')});
+    const afterKey = await frame(page,'02-browser-after-key');
+    check(playerX(afterKey)>playerX(initial)+35,'keyboard moves visible player');
+    await page.mouse.move(165,490);
+    await page.mouse.down();
+    await page.waitForTimeout(300);
+    await page.mouse.up();
+    const afterMouse=await frame(page,'03-browser-after-mouse');
+    check(playerX(afterMouse)>playerX(afterKey)+15,'mouse control moves visible player');
+    await page.mouse.click(880,30);
+    const pause=await frame(page,'04-browser-paused');
+    check(near(pixel(pause,318,175),[23,43,60]),'mouse pause renders overlay');
+    await page.mouse.click(480,285);
+    const resume=await frame(page,'05-browser-resumed');
+    check(!near(pixel(resume,318,175),[23,43,60]),'mouse resume hides overlay');
+    await page.mouse.click(760,30);
+    const close=await frame(page,'06-browser-close-view');
+    check(near(pixel(close,715,20),[49,86,108]),'mouse close-view renders active HUD state');
+    await page.keyboard.press('c');
+    const wide=await frame(page,'07-browser-wide-view');
+    check(near(pixel(wide,715,20),[32,57,76]),'keyboard restores wide view');
     for (const file of ['index.js','index.wasm','index.pck']) {
       if (!loaded.has(file)) errors.push('Required successful request absent: '+file);
     }
@@ -42,6 +86,6 @@ const path = require('node:path');
     console.log('BROWSER_STARTUP_COMPLETE');
   } finally {
     await browser.close();
-    fs.writeFileSync(path.join(out,'browser-report.json'),JSON.stringify({loaded:[...loaded],errors},null,2));
+    fs.writeFileSync(path.join(out,'browser-report.json'),JSON.stringify({loaded:[...loaded],errors,checks},null,2));
   }
 })().catch(err=>{console.error(err);process.exitCode=1;});

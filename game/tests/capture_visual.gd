@@ -32,6 +32,14 @@ func _run() -> void:
 	ok = (await capture(arena,"04-exit-unlocked")) and ok
 	arena.set_paused(true)
 	ok = (await capture(arena,"05-paused")) and ok
+	arena.set_paused(false)
+	arena.toggle_view()
+	ok = (await capture(arena,"06-close-exit")) and ok
+	arena.player = Vector2(720,410)
+	arena.progression.enemy_health = 2
+	arena.sector_view.reset(arena.player.x)
+	arena._sync_view()
+	ok = (await capture(arena,"07-close-encounter")) and ok
 	arena.free()
 	await process_frame
 	print("VISUAL_CAPTURE_COMPLETE" if ok else "VISUAL_CAPTURE_FAILED")
