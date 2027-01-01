@@ -25,6 +25,7 @@ SUITES = [
     ('view', 'res://tests/test_view.gd', 'VIEW_SUITE_COMPLETE'),
     ('settings', 'res://tests/test_settings.gd', 'SETTINGS_SUITE_COMPLETE'),
     ('touch', 'res://tests/test_touch.gd', 'TOUCH_SUITE_COMPLETE'),
+    ('sector', 'res://tests/test_sector.gd', 'SECTOR_SUITE_COMPLETE'),
 ]
 
 def execute(command, marker=None):

@@ -1,7 +1,12 @@
 extends Node2D
 # Original vector environment. Set dressing is non-colliding; physical surfaces remain in platform_geometry.gd.
 const FLOOR_Y := 430.0
-const HAZARD := Rect2(420,408,100,22)
+const Layout = preload("res://sector_layout.gd")
+const HAZARD := Layout.FIRST
+var sector := 1
+func configure_sector(value: int) -> void:
+	sector = value
+	queue_redraw()
 
 func _draw() -> void:
 	draw_rect(Rect2(0,0,960,540),Color("0b131e"))
@@ -25,7 +30,7 @@ func _draw() -> void:
 	_draw_access_panel(Rect2(40,258,88,160))
 	_draw_access_panel(Rect2(570,264,88,154))
 	draw_rect(Rect2(298,188,228,82),Color("0b1822"))
-	draw_rect(Rect2(302,192,220,74),Color("344f5f"),false,2)
+	draw_rect(Rect2(302,192,220,74),Color("8e7848") if sector == 2 else Color("344f5f"),false,2)
 	for y in range(204,258,9):
 		draw_line(Vector2(310,y),Vector2(514,y),Color("243a47"),3)
 	draw_rect(Rect2(0,350,960,11),Color("354a58"))
@@ -38,10 +43,11 @@ func _draw() -> void:
 		draw_line(Vector2(x+4,454),Vector2(x+60,454),Color("4a606e"),1)
 		draw_circle(Vector2(x+9,445),1.6,Color("7d969c"))
 	draw_rect(Rect2(0,458,960,82),Color("0c1722"))
-	draw_rect(Rect2(HAZARD.position.x-8,FLOOR_Y,HAZARD.size.x+16,12),Color("16202a"))
-	for x in range(416,528,14):
+	var hazard := Layout.hazard(sector)
+	draw_rect(Rect2(hazard.position.x-8,FLOOR_Y,hazard.size.x+16,12),Color("16202a"))
+	for x in range(int(hazard.position.x)-4,int(hazard.end.x)+8,14):
 		draw_line(Vector2(x,431),Vector2(x+7,440),Color("d4a450"),3)
-	draw_string(ThemeDB.fallback_font,Vector2(420,446),"LIVE FIELD",HORIZONTAL_ALIGNMENT_CENTER,100,10,Color("e5bb65"))
+	draw_string(ThemeDB.fallback_font,Vector2(hazard.position.x,446),"PULSE FIELD" if sector == 2 else "LIVE FIELD",HORIZONTAL_ALIGNMENT_CENTER,hazard.size.x,10,Color("e5bb65"))
 
 func _draw_bay(x: int) -> void:
 	draw_rect(Rect2(x,153,148,195),Color("111e2a"))

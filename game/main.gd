@@ -31,6 +31,9 @@ const Facility = preload("res://facility_visual.gd")
 var facility: Facility
 const SectorView = preload("res://sector_view.gd")
 var sector_view: SectorView = SectorView.new()
+const Layout = preload("res://sector_layout.gd")
+var sector := 1
+var sector_elapsed := 0.0
 const MOUSE_POINTER := -100
 const VIEW_BUTTON := Rect2(708,14,112,38)
 var hazard_lock := false
@@ -51,6 +54,7 @@ const MUTE_BUTTON := Rect2(350,282,260,38)
 const SETTINGS_BACK := Rect2(350,328,260,38)
 const PAUSE_BUTTON := Rect2(830, 14, 110, 38)
 const RESUME_BUTTON := Rect2(350, 265, 260, 46)
+const NEXT_BUTTON := Rect2(350,265,260,46)
 const RESTART_BUTTON := Rect2(350, 320, 260, 46)
 const CONTROL_BOXES := {
 	"left": Rect2(20,465,90,55),
@@ -69,8 +73,18 @@ func set_paused(value: bool) -> void:
 		voice.stream_paused = value
 	queue_redraw()
 func restart_run() -> void:
+	_start_sector(1)
+func next_sector() -> void:
+	if sector == 1 and progression.completed:
+		_start_sector(2)
+func _start_sector(value: int) -> void:
+	sector = value
+	sector_elapsed = 0.0
+	spikes = Layout.hazard(sector)
+	if is_instance_valid(facility):
+		facility.configure_sector(sector)
 	progression = Progression.new()
-	motor.geometry.reset_lift()
+	motor.geometry.configure_sector(sector)
 	rules = Rules.new()
 	motor.reset(progression.spawn())
 	sector_view.reset(player.x)
@@ -151,7 +165,9 @@ func _pointer(at: Vector2, index: int, pressed: bool) -> void:
 	if not pressed:
 		touch.erase(index)
 	elif progression.completed:
-		if RESTART_BUTTON.has_point(at):
+		if sector == 1 and NEXT_BUTTON.has_point(at):
+			next_sector()
+		elif RESTART_BUTTON.has_point(at):
 			restart_run()
 	elif paused and settings_open:
 		if VOLUME_DOWN.has_point(at):
@@ -189,6 +205,8 @@ func _input(event: InputEvent) -> void:
 			show_settings(true)
 		elif event.physical_keycode == KEY_ESCAPE or event.keycode == KEY_ESCAPE:
 			set_paused(not paused)
+		elif key == KEY_N and progression.completed:
+			next_sector()
 		elif (event.physical_keycode == KEY_R or event.keycode == KEY_R) and (paused or progression.completed):
 			restart_run()
 		elif event.physical_keycode == KEY_C or event.keycode == KEY_C:
@@ -217,6 +235,7 @@ func _physics_process(dt: float) -> void:
 	feedback.tick(dt)
 	rules.tick(dt)
 	progression.tick(dt)
+	sector_elapsed += dt
 	var axis := Input.get_axis("ui_left", "ui_right")
 	var jump := Input.is_action_pressed("ui_up")
 	var dash := Input.is_physical_key_pressed(KEY_SHIFT)
@@ -244,7 +263,7 @@ func _physics_process(dt: float) -> void:
 	for cue in audio_events.motion(dt, previous_state, motor.state, motor.velocity.x, motor.geometry.supported(player), surface):
 		sound_bank.play(cue)
 	pose.update(dt, motor.state, motor.velocity.x)
-	var hit := Rect2(player - Vector2(12, 20), Vector2(24, 40)).intersects(spikes)
+	var hit := Layout.phase(sector,sector_elapsed) == "live" and Rect2(player - Vector2(12, 20), Vector2(24, 40)).intersects(spikes)
 	if hit and not hazard_lock:
 		hazard_lock = rules.damage()
 		if hazard_lock:
@@ -295,10 +314,12 @@ func _physics_process(dt: float) -> void:
 func _draw() -> void:
 	draw_set_transform(sector_view.offset(),0.0,Vector2.ONE*sector_view.zoom())
 	motor.geometry.paint(self)
+	var phase := Layout.phase(sector,sector_elapsed)
+	var hazard_tint := Color("ff5874") if phase == "live" else Color("fbbf24") if phase == "warning" else Color("52bda5")
 	var tooth_width := spikes.size.x/5.0
 	for i in range(5):
 		var x := spikes.position.x + i*tooth_width
-		draw_colored_polygon(PackedVector2Array([Vector2(x,spikes.end.y),Vector2(x+tooth_width*0.5,spikes.position.y),Vector2(x+tooth_width,spikes.end.y)]),Color("ff5874"))
+		draw_colored_polygon(PackedVector2Array([Vector2(x,spikes.end.y),Vector2(x+tooth_width*0.5,spikes.position.y if phase == "live" else spikes.end.y-5.0),Vector2(x+tooth_width,spikes.end.y)]),hazard_tint)
 	Facility.paint_checkpoint(self, progression.checkpoint_active)
 	Facility.paint_exit(self, Facility.gate_open(progression.checkpoint_active, progression.enemy_health))
 	Facility.paint_shadow(self, player, motor.geometry.all_surfaces())
@@ -320,16 +341,19 @@ func _draw_hud() -> void:
 	var font := ThemeDB.fallback_font
 	draw_rect(Rect2(0,0,960,94),Color("101c2b"))
 	draw_rect(Rect2(0,458,960,82),Color("0c1722"))
-	draw_string(font,Vector2(24,30),"NEON RIFT",HORIZONTAL_ALIGNMENT_LEFT,-1,22,Color("e7f7ff"))
+	draw_string(font,Vector2(24,30),"NEON RIFT" if sector == 1 else "NEON RIFT / 02",HORIZONTAL_ALIGNMENT_LEFT,-1,22,Color("e7f7ff"))
 	draw_string(font,Vector2(24,54),"VITALS",HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("98c7dd"))
 	for i in range(3):
 		draw_rect(Rect2(24+i*31,64,26,10),Color("52ffae") if i<rules.health else Color("354650"))
 	draw_string(font,Vector2(144,54),"DASH",HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("98c7dd"))
 	draw_rect(Rect2(144,64,95,10),Color("354650"))
 	draw_rect(Rect2(144,64,95*(1.0-clampf(rules.cooldown,0.0,1.0)),10),Color("38d9ff"))
-	var objective := "Reach checkpoint"
-	if not progression.checkpoint_active and player.x >= 280.0 and player.x < spikes.position.x:
-		objective = "Jump over live field"
+	var objective := "Reach checkpoint" if sector == 1 else "Cross pulse field"
+	if not progression.checkpoint_active and player.x >= 280.0:
+		if sector == 2:
+			objective = "Pulse: "+Layout.phase(sector,sector_elapsed).to_upper()
+		elif player.x < spikes.position.x:
+			objective = "Jump over live field"
 	if progression.checkpoint_active:
 		objective = "Neutralize drone" if progression.enemy_health > 0 else "Proceed to exit"
 	draw_string(font,Vector2(275,34),objective,HORIZONTAL_ALIGNMENT_LEFT,-1,20,Color.WHITE)
@@ -359,7 +383,9 @@ func _draw_hud() -> void:
 			if not settings_message.is_empty():
 				draw_string(font,Vector2(325,383),settings_message,HORIZONTAL_ALIGNMENT_CENTER,310,11,Color("98c7dd"))
 		else:
-			draw_string(font,Vector2(330,214),"SECTOR COMPLETE" if progression.completed else "GAME PAUSED",HORIZONTAL_ALIGNMENT_CENTER,300,26,Color.WHITE)
+			draw_string(font,Vector2(330,214),("SECTOR 01 COMPLETE" if sector == 1 else "MISSION COMPLETE") if progression.completed else "GAME PAUSED",HORIZONTAL_ALIGNMENT_CENTER,300,26,Color.WHITE)
+			if progression.completed and sector == 1:
+				_draw_button(NEXT_BUTTON,"NEXT SECTOR / N",false)
 			if paused:
 				_draw_button(SETTINGS_BUTTON,"SETTINGS / S",false)
 				_draw_button(RESUME_BUTTON,"RESUME / ESC",false)

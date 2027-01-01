@@ -43,6 +43,16 @@ func _run() -> void:
 	arena.set_paused(true)
 	arena.show_settings(true)
 	ok = (await capture(arena,"08-audio-settings")) and ok
+	arena.restart_run()
+	arena.progression.completed = true
+	ok = (await capture(arena,"09-sector-transition")) and ok
+	arena.next_sector()
+	arena.player = Vector2(350,410)
+	ok = (await capture(arena,"10-relay-live")) and ok
+	arena.sector_elapsed = 1.8
+	ok = (await capture(arena,"11-relay-safe")) and ok
+	arena.sector_elapsed = 2.8
+	ok = (await capture(arena,"12-relay-warning")) and ok
 	arena.free()
 	await process_frame
 	print("VISUAL_CAPTURE_COMPLETE" if ok else "VISUAL_CAPTURE_FAILED")

@@ -85,8 +85,33 @@ func _run() -> void:
 	check(arena.progression.enemy_health==0,"second player attack defeats drone")
 	await walk_to(925.0,130)
 	check(arena.progression.completed and arena.rules.health>0,"complete sector through player input")
+	touch(RESUME,4,true)
+	check(arena.sector==2 and arena.player.x==80.0 and arena.rules.health==3 and not arena.progression.checkpoint_active,"next sector enters fresh relay arena")
+	await walk_to(350.0,130)
+	check(arena.player.x>=350.0 and arena.player.x<378.0,"relay approach reached")
+	# Wait for the safe phase using only simulation frames; do not modify clock.
+	for i in range(240):
+		if arena.sector_elapsed >= 0.0 and arena.Layout.phase(2,arena.sector_elapsed)=="safe":
+			if fposmod(arena.sector_elapsed,3.0)<1.55:
+				break
+		await tick()
+	await walk_to(560.0,100)
+	check(arena.player.x>=560.0 and arena.rules.health==3,"pulse field crossed in safe window")
+	await walk_to(680.0,100)
+	check(arena.progression.checkpoint_active,"relay checkpoint reached")
+	for i in range(120):
+		if arena.player.distance_to(arena.enemy.position)<=62.0:
+			break
+		await tick()
+	await strike()
+	await strike()
+	check(arena.progression.enemy_health==0,"relay guardian defeated through combat")
+	await walk_to(925.0,130)
+	check(arena.sector==2 and arena.progression.completed and arena.rules.health>0,"both sectors completed through player input")
+	touch(RESUME,4,true)
+	check(arena.sector==2 and arena.progression.completed,"final completion cannot advance")
 	touch(RESTART,4,true)
-	check(not arena.progression.completed and arena.player.x==80.0 and not arena.progression.checkpoint_active and arena.progression.enemy_health==2,"restart restores whole sector")
+	check(arena.sector==1 and not arena.progression.completed and arena.player.x==80.0 and not arena.progression.checkpoint_active and arena.progression.enemy_health==2,"restart restores whole sector")
 	print("PLAYTHROUGH_STEPS: %d" % steps)
 	await create_timer(0.6).timeout
 	arena.free()

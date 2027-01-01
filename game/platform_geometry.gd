@@ -8,6 +8,12 @@ const LIFT_MAX := 480.0
 const LIFT_SPEED := 45.0
 var lift := Rect2(LIFT_MIN, 325, 65, 12)
 var lift_direction := 1.0
+func configure_sector(sector: int) -> void:
+	if sector == 2:
+		surfaces = [Rect2(242,377,100,12), Rect2(550,354,114,12)]
+	else:
+		surfaces = [Rect2(270,365,108,12), Rect2(540,375,100,12)]
+	reset_lift()
 func reset_lift() -> void:
 	lift.position.x = LIFT_MIN
 	lift_direction = 1.0

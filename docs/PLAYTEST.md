@@ -1,7 +1,7 @@
 # Playtest — P1 early gameplay candidate
 Provisional vector characters, procedural facility and synthesized SFX; not approved production art or recorded audio.
 Windows: extract the latest successful artifact, open NeonRift.exe. Unsigned development build; do not bypass security controls. No real-device QA yet.
-Web: [download the verified startup package](https://github.com/tylerbryant727/neon-rift-ai-game-benchmark/actions/runs/52601779633/artifacts/18178227790), extract all files together, open a terminal in the extracted directory and run python -m http.server 8000 --bind 127.0.0.1, then open http://localhost:8000/index.html. Chromium startup and basic movement were verified automatically; human browser playthrough and mobile testing remain pending. No public hosting configured.
+Web: [download the verified startup package](https://github.com/tylerbryant727/neon-rift-ai-game-benchmark/actions/runs/53118372501/artifacts/18393256887), extract all files together, open a terminal in the extracted directory and run python -m http.server 8000 --bind 127.0.0.1, then open http://localhost:8000/index.html. Chromium startup and basic movement were verified automatically; human browser playthrough and mobile testing remain pending. No public hosting configured.
 
 ## Controls
 - Arrows: movement and jump. Shift: dash. X: attack.
@@ -25,3 +25,7 @@ Pause (Esc or the pause button), then select SETTINGS or press S. Use left/right
 
 ## Mobile input stabilization
 Brief jump, dash and attack taps are sampled on the next physics update, including taps released before that update. Movement remains hold-based. Simultaneous fingers are tracked independently; opposite directions cancel, and a drag outside a button releases its active direction. Touch cancellation, application suspension, pause, restart, completion and respawn clear affected controls. A mouse leaving the game window clears its own action. Test on a physical touchscreen, including interruptions, screen rotation and low frame rates. Browser touch emulation is not Android device certification.
+
+
+## Two-sector mission (Batch 19)
+After the first exit, select NEXT SECTOR or press N. Sector 02 (Relay) starts with full health, fresh checkpoint and drone, and the same local audio settings. The pulse strip alternates live (red/raised), safe (teal/retracted) and warning (amber/retracted). Watch the HUD and time the crossing through the safe window, or jump/dash based on the original movement rules. The pulse clock freezes while paused. Death retains the current sector checkpoint if activated. R or RESTART begins the mission again at sector 01; the final sector shows MISSION COMPLETE with no next-sector button. The level sequence is session-only; permanent campaign saves and a level select are not implemented.
