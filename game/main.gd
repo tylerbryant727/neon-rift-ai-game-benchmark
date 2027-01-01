@@ -235,6 +235,7 @@ func _draw() -> void:
 func _draw_hud() -> void:
 	var font := ThemeDB.fallback_font
 	draw_rect(Rect2(0,0,960,94),Color("101c2b"))
+	draw_rect(Rect2(0,458,960,82),Color("0c1722"))
 	draw_string(font,Vector2(24,30),"NEON RIFT",HORIZONTAL_ALIGNMENT_LEFT,-1,22,Color("e7f7ff"))
 	draw_string(font,Vector2(24,54),"VITALS",HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("98c7dd"))
 	for i in range(3):

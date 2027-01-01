@@ -76,6 +76,7 @@ const path = require('node:path');
     await page.mouse.click(760,30);
     const close=await frame(page,'06-browser-close-view');
     check(near(pixel(close,715,20),[49,86,108]),'mouse close-view renders active HUD state');
+    check(near(pixel(close,400,470),[12,23,34]),'close view keeps lower control strip opaque');
     await page.keyboard.press('c');
     const wide=await frame(page,'07-browser-wide-view');
     check(near(pixel(wide,715,20),[32,57,76]),'keyboard restores wide view');

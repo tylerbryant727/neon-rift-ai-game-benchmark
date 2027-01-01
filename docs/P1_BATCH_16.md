@@ -9,3 +9,6 @@ Acceptance: camera transforms, clamp, floor alignment, reset, unchanged collisio
 
 ## Local verification
 Godot 4.8.stable.official.6b1d9928d: python evaluation/run.py --report /tmp/nr16.json passed 171 assertions/18 suites plus import and headless launch, empty stderr. New camera and pointer suite adds 15 assertions. Browser test source passes Node syntax check; pinned export and rendered/browser evidence pending.
+
+## Review and corrective pass
+Pinned Godot verification 53114126905 succeeded. Seven staged frames (artifact 18391561252) generated and inspected: close exit and encounter are more readable, floor alignment is preserved, but scaled floor graphics and hazard label encroached on the bottom HUD. Browser job 53114126868 passed actual Chromium movement, mouse pause/resume, close/wide camera toggles (six checks, zero reported errors; evidence artifact 18391712036). Correct the visual overlap with an opaque screen-space bottom strip and shift the hazard label above it; add a browser screenshot pixel check for the strip. This corrective commit requires its own CI. Close view remains optional; staged frames do not constitute human playtest or approved art.

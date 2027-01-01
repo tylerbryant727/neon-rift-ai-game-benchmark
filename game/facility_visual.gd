@@ -41,7 +41,7 @@ func _draw() -> void:
 	draw_rect(Rect2(HAZARD.position.x-8,FLOOR_Y,HAZARD.size.x+16,12),Color("16202a"))
 	for x in range(416,528,14):
 		draw_line(Vector2(x,431),Vector2(x+7,440),Color("d4a450"),3)
-	draw_string(ThemeDB.fallback_font,Vector2(420,455),"LIVE FIELD",HORIZONTAL_ALIGNMENT_CENTER,100,10,Color("e5bb65"))
+	draw_string(ThemeDB.fallback_font,Vector2(420,446),"LIVE FIELD",HORIZONTAL_ALIGNMENT_CENTER,100,10,Color("e5bb65"))
 
 func _draw_bay(x: int) -> void:
 	draw_rect(Rect2(x,153,148,195),Color("111e2a"))
